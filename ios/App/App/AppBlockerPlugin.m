@@ -1,0 +1,57 @@
+#import <Foundation/Foundation.h>
+#import <Capacitor/Capacitor.h>
+
+// Registers the native helper plugin (JS name "AzanNative") with the Capacitor bridge.
+// Every method the JS interface calls must be declared here.
+CAP_PLUGIN(AppBlockerPlugin, "AzanNative",
+  CAP_PLUGIN_METHOD(checkPermissions, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(requestPermissions, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(forceResetOverlay, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openUsageAccessSettings, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openOverlaySettings, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openBatterySettings, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openDndSettings, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(scheduleAlarm, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(cancelAlarm, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(stopAlarm, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(speak, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(stopSpeak, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(startAlarmGuard, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(stopAlarmGuard, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(canScheduleExactAlarms, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(requestExactAlarmPermission, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(canUseFullScreenIntent, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(requestFullScreenIntentPermission, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(savePdf, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(sharePdf, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(pickTime, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(setSystemAlarm, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openSystemAlarms, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openAutoStartSettings, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(scheduleRetentionNotification, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(cancelRetentionNotification, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(scheduleDailyRuleAlarm, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getInstalledApps, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(openManufacturerBatterySettings, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(requestNotificationPermission, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(enableDeviceAdmin, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(disableDeviceAdmin, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getManufacturer, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(startMonitoring, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(stopMonitoring, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(isMonitoring, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getUsageData, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(consumePendingCoins, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getStrictModeStatus, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(hasStepSensor, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(checkStepPermission, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(requestStepPermission, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(startStepCounter, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(stopStepCounter, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getStepData, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getAlarmDismissData, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(clearAlarmPendingTasks, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(minimizeApp, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(getUsageHistory, CAPPluginReturnPromise);
+  CAP_PLUGIN_METHOD(updateWidgetSummary, CAPPluginReturnPromise);
+)

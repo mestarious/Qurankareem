@@ -1,0 +1,36 @@
+{
+  "name": "Quran & Azan",
+  "short_name": "Quran & Azan",
+  "description": "Read the Holy Qur'an and get accurate prayer times with a full adhan, Qibla compass and reminders.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05100b",
+  "theme_color": "#059B52",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "maskable"
+    }
+  ]
+}

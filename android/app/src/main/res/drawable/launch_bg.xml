@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solid brand-red launch background — replaces the white @drawable/splash so
+     there is NO white flash on cold start. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#059B52" />
+</shape>

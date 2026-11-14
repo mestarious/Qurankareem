@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark app window background (#050505) so the app is fully dark even when the
+     phone is in system LIGHT mode — no white window flashes. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#050505" />
+</shape>

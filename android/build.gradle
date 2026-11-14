@@ -1,0 +1,10 @@
+// Top-level build file — repo management is in settings.gradle (dependencyResolutionManagement).
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.0.1'
+    }
+}

@@ -1,0 +1,130 @@
+name: Build Release AAB
+
+# Signed Android App Bundle for Google Play. Trigger manually, or by pushing a
+# file whose path starts with ".aab-release" (bump/commit that file to cut a build).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.aab-release'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Signed AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Install Capacitor CLI
+        run: npm install -g @capacitor/cli
+
+      - name: Sync Capacitor to Android
+        run: npx cap sync android
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Android SDK components
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Grant Gradle wrapper permission
+        run: chmod +x android/gradlew
+
+      - name: Restore signing keystore
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          # Use the same keystore that signed the Play-accepted alpha (KEYSTORE_BASE64)
+          # so v1.01 keeps the same upload key. Passwords come from build.gradle's
+          # signingConfigs.release defaults (as the prior successful AAB build did).
+          if [ -z "$KS_B64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is not set. Add it in repo Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > android/app/quranandazan.jks
+          echo "Keystore restored ($(stat -c%s android/app/quranandazan.jks) bytes)."
+          echo "::group::Keystore certificate (what CI will sign with)"
+          keytool -list -v -keystore android/app/quranandazan.jks \
+            -storepass "${{ secrets.QURANAZAN_STORE_PASSWORD }}" 2>/dev/null \
+            | grep -iE "Alias name|SHA256:|SHA-256|Valid from" || echo "could not read keystore (password mismatch?)"
+          echo "::endgroup::"
+
+      - name: Build release AAB
+        working-directory: android
+        # Signing credentials come from repo secrets so CI signs with the REAL
+        # Play upload key. build.gradle reads these env vars (QURANAZAN_*), falling
+        # back to placeholder defaults only if a secret is unset.
+        env:
+          QURANAZAN_STORE_PASSWORD: ${{ secrets.QURANAZAN_STORE_PASSWORD }}
+          QURANAZAN_KEY_ALIAS:      ${{ secrets.QURANAZAN_KEY_ALIAS }}
+          QURANAZAN_KEY_PASSWORD:   ${{ secrets.QURANAZAN_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Verify AAB signature (diagnostic)
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          echo "::group::AAB signer certificate (what Play receives)"
+          keytool -printcert -jarfile "$AAB" 2>/dev/null \
+            | grep -iE "SHA256:|SHA-256|Owner|Signature algorithm" || echo "no signer cert found — AAB may be UNSIGNED"
+          echo "::endgroup::"
+          echo "::group::jarsigner -verify"
+          jarsigner -verify "$AAB"
+          keytool -printcert -jarfile "$AAB" >/dev/null
+          echo "JARSIGNER: verified"
+          echo "::endgroup::"
+
+      - name: Read version from build.gradle
+        run: |
+          VN=$(grep -oE 'versionName[[:space:]]+"[^"]+"' android/app/build.gradle | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VC=$(grep -oE 'versionCode[[:space:]]+[0-9]+' android/app/build.gradle | head -1 | grep -oE '[0-9]+')
+          echo "VERSION_NAME=$VN" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VC" >> "$GITHUB_ENV"
+          echo "Resolved versionName=$VN versionCode=$VC"
+
+      - name: Rename AAB + collect R8 mapping
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab "quranandazan-v${VERSION_NAME}-${{ github.run_number }}.aab"
+          # The mapping is auto-included in the AAB (BUNDLE-METADATA), so Play
+          # associates it automatically; also attach it for local reference.
+          if [ -f android/app/build/outputs/mapping/release/mapping.txt ]; then
+            cp android/app/build/outputs/mapping/release/mapping.txt "mapping-v${VERSION_NAME}-${{ github.run_number }}.txt"
+          fi
+
+      - name: Publish AAB to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "aab-v${VERSION_NAME}-${{ github.run_number }}" \
+            "quranandazan-v${VERSION_NAME}-${{ github.run_number }}.aab" \
+            $( [ -f "mapping-v${VERSION_NAME}-${{ github.run_number }}.txt" ] && echo "mapping-v${VERSION_NAME}-${{ github.run_number }}.txt" ) \
+            --title "Quran & Azan AAB v${VERSION_NAME} (build #${{ github.run_number }})" \
+            --notes "Signed Android App Bundle (versionName ${VERSION_NAME}, versionCode ${VERSION_CODE}) for Google Play, built from \`${{ github.sha }}\` on \`${{ github.ref_name }}\`. R8 enabled — the deobfuscation mapping is embedded in the AAB. Upload the .aab in Play Console → Test and release." \
+            --target "${{ github.sha }}"
+
+      - name: Show download link
+        run: |
+          echo "AAB published to: https://github.com/${{ github.repository }}/releases/tag/aab-v${VERSION_NAME}-${{ github.run_number }}"

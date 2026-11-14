@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quran &amp; Azan</string>
+    <string name="title_activity_main">Quran &amp; Azan</string>
+    <string name="package_name">com.quranandazan.app</string>
+    <string name="custom_url_scheme">com.quranandazan.app</string>
+    <string name="channel_name">Quran &amp; Azan Reminders</string>
+    <string name="channel_description">Prayer, adhan and Quran reminder notifications</string>
+    <string name="prayer_widget_description">Next prayer with a live countdown.</string>
+</resources>

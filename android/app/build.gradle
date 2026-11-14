@@ -1,0 +1,104 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.quranandazan.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.quranandazan.app"
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        // Ensure the auto-generated debug key also emits a v1 (JAR) signature in
+        // addition to v2/v3. Some devices/installers reject a v2-only APK when
+        // sideloading with "package appears to be invalid"; v1+v2+v3 installs the
+        // widest. (AGP disables v1 by default when minSdk >= 24, which is our case.)
+        debug {
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+        release {
+            // CI injects these from repo secrets (KEYSTORE_BASE64 is decoded to the
+            // storeFile path). Local dev falls back to a quranandazan.jks in this dir
+            // with the default password/alias below. The .jks is gitignored — never
+            // committed — so exposing only the fallback password here is harmless.
+            storeFile     file(System.getenv('QURANAZAN_KEYSTORE_PATH') ?: 'quranandazan.jks')
+            storePassword System.getenv('QURANAZAN_STORE_PASSWORD') ?: 'QuranAzan!'
+            keyAlias      System.getenv('QURANAZAN_KEY_ALIAS')       ?: 'quranandazan'
+            keyPassword   System.getenv('QURANAZAN_KEY_PASSWORD')    ?: 'QuranAzan!'
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+
+    buildTypes {
+        release {
+            // R8 shrinking + obfuscation + OPTIMIZATION ON. proguard-rules.pro
+            // keeps the whole app native package (com.quranandazan.app.**), all of
+            // Capacitor, and every @CapacitorPlugin/@PluginMethod member, so R8
+            // only shrinks/optimises the bundled libraries — it never touches the
+            // app code or the JS bridge. We use the *-optimize* default file
+            // (plain proguard-android.txt carries -dontoptimize, which left Play's
+            // "Optimization 0% / DEX code optimization: Low"); the optimize file
+            // turns R8's optimisation passes on. proguard-rules.pro also enables
+            // class repackaging. Produces the R8 mapping (auto-included in the AAB)
+            // and reduces size.
+            minifyEnabled     true
+            // shrinkResources is OFF on purpose. The release resource shrinker
+            // re-serialises the resource string pool and was DROPPING the
+            // supplementary-plane mosque emoji (U+1F54C 🕌) out of the launcher
+            // label @string/app_name in debug builds vs release builds. Turning it off makes release resource processing
+            // match the debug path that renders the mosque correctly. R8 code
+            // shrinking/optimisation (minifyEnabled) stays on, so the Play DEX
+            // optimisation / vitals are unaffected; only a little unused library
+            // resource weight is kept.
+            shrinkResources   false
+            signingConfig     signingConfigs.release
+            proguardFiles     getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            // Give sideloaded debug builds their OWN package id so Google Play
+            // Protect / the system installer don't reject them for clashing with
+            // the Play-Store-registered com.quranandazan.app signing identity. This
+            // is the usual cause of "package invalid" when sideloading a build
+            // whose applicationId matches a published Play listing. The debug app
+            // then installs as com.quranandazan.app.debug and can coexist with any
+            // Store install.
+            applicationIdSuffix ".debug"
+            versionNameSuffix   "-debug"
+            // Sign debug builds with the release key too, so a debug APK can be
+            // installed over a release install without uninstalling first — but
+            // only when the keystore is actually present. It's gitignored as a
+            // secret (never committed), so CI and any other machine without it
+            // fall back to the standard auto-generated Android debug keystore
+            // instead of failing the build.
+            if (file(System.getenv('QURANAZAN_KEYSTORE_PATH') ?: 'quranandazan.jks').exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation project(':capacitor-android')
+    // Capacitor core plugins
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.coordinatorlayout:coordinatorlayout:1.2.0'
+    // SplashScreen API (Theme.SplashScreen used in styles.xml)
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    // Google Play In-App Review
+    implementation 'com.google.android.play:review:2.0.1'
+}

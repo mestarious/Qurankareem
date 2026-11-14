@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Quran &amp; Azan</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#059B52" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+    <style>
+      html, body { margin: 0; background: #026a37; }
+      /* Branded boot splash — shows instantly (inline, no JS/CSS bundle needed),
+         removed by React in main.tsx once the app is mounted. */
+      #app-splash {
+        position: fixed; inset: 0; z-index: 999999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: linear-gradient(155deg, #059B52 0%, #047A40 42%, #026a37 100%);
+        font-family: "Space Grotesk Variable", system-ui, -apple-system, sans-serif;
+        transition: opacity .45s ease; opacity: 1;
+      }
+      #app-splash.app-splash--hide { opacity: 0; pointer-events: none; }
+      #app-splash .as-logo { font-size: 56px; line-height: 1; margin-bottom: 18px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
+      #app-splash .as-title { color: #fff; font-weight: 900; font-size: 40px; letter-spacing: -1.2px; text-shadow: 0 4px 24px rgba(0,0,0,.3); }
+      #app-splash .as-cap { color: rgba(255,255,255,.92); font-size: 14px; font-weight: 600; margin-top: 14px; max-width: 290px; text-align: center; line-height: 1.55; padding: 0 24px; }
+      #app-splash .as-spin { margin-top: 34px; width: 30px; height: 30px; border: 3px solid rgba(255,255,255,.28); border-top-color: #fff; border-radius: 50%; animation: as-spin .8s linear infinite; }
+      @keyframes as-spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="app-splash">
+      <div class="as-logo">📖</div>
+      <div class="as-title">Quran &amp; Azan</div>
+      <div class="as-cap">Read the Qur'an and never miss the adhan.</div>
+      <div class="as-spin"></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

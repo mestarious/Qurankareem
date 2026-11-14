@@ -1,0 +1,511 @@
+// Prayer/adhan reminders via @capacitor/local-notifications — a single
+// cross-platform API that schedules real OS notifications on both Android and
+// iOS. We deliberately use this instead of the Android-only native alarm engine
+// so the Muslim tab works on iOS with zero extra native code.
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { Capacitor } from '@capacitor/core';
+import type { MuslimState } from '../types';
+import { computeDay, REMINDER_PRAYERS, PRAYER_LABELS } from './prayer';
+import { fastingHint } from './hijri';
+import { todayYmd, setPrayerStatus } from './prayerLog';
+import AppBlocker from '../plugins/AzanNative';
+
+/**
+ * Push the upcoming prayer schedule to the native persistent-notification
+ * service so the always-visible status-bar notification shows the next prayer
+ * time (instead of step count). Steps keep counting in the background.
+ */
+export async function pushPrayerScheduleToNotification(
+  m: MuslimState | undefined,
+  lang: 'en' | 'ar' = 'en',
+): Promise<void> {
+  if (!Capacitor.isNativePlatform() || !m?.coords) return;
+  const locale = lang === 'ar' ? 'ar' : 'en-US';
+  const entries: { label: string; timeStr: string; atMs: number }[] = [];
+  // Write a 7-day window (not just today+tomorrow) so the persistent "Next Prayer"
+  // status-bar notification always has an upcoming prayer to show even if the app
+  // isn't opened for several days.
+  for (let dayOffset = 0; dayOffset <= 6; dayOffset++) {
+    const day = computeDay(m, new Date(Date.now() + dayOffset * 24 * 3600 * 1000));
+    if (!day) continue;
+    for (const key of REMINDER_PRAYERS) {
+      const at = day.times[key];
+      entries.push({
+        label: PRAYER_LABELS[key][lang === 'ar' ? 'ar' : 'en'],
+        timeStr: at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
+        atMs: at.getTime(),
+      });
+    }
+  }
+  entries.sort((a, b) => a.atMs - b.atMs);
+  try { await AppBlocker.setPrayerSchedule({ json: JSON.stringify(entries) }); } catch { /* ignore */ }
+}
+
+// Stable notification ids per prayer so re-scheduling replaces cleanly.
+const IDS: Record<string, number> = { fajr: 3101, dhuhr: 3102, asr: 3103, maghrib: 3104, isha: 3105 };
+
+// "Did you pray?" check-in notifications, fired 45 min after each prayer time.
+// Own id band (3201–3205, +10 for tomorrow) so they clear/replace independently.
+const CHECKIN_IDS: Record<string, number> = { fajr: 3201, dhuhr: 3202, asr: 3203, maghrib: 3204, isha: 3205 };
+// Pre-adhan "prayer is coming" heads-up, N minutes before each prayer. Own id
+// band (3301–3305, +10 for tomorrow).
+const PRE_ADHAN_IDS: Record<string, number> = { fajr: 3301, dhuhr: 3302, asr: 3303, maghrib: 3304, isha: 3305 };
+// Minutes after prayer time to ask "did you pray?".
+const CHECKIN_DELAY_MS = 45 * 60 * 1000;
+
+// ── Full-adhan alarm at prayer time ─────────────────────────────────────────
+// Distinct native-alarm id per prayer × day (today=+0, tomorrow=+1). Kept in a
+// dedicated 51000xx band so we can cancel the whole set cleanly on every re-sync.
+//
+// CRITICAL: these ids MUST be >= 100000. AlarmReceiver routes any id < 100000 to
+// the SILENT retention-notification path (a tray notification, no sound) — the
+// loud AlarmRingService only runs for ids >= 100000. The band also sits above the
+// commitment-alarm range [100000, 999999] (100000 + id%900000) and far below the
+// Date.now()-based wake-alarm ids, so it can't collide with either.
+export const AZAN_BASE: Record<string, number> = { fajr: 5100001, dhuhr: 5100002, asr: 5100003, maghrib: 5100004, isha: 5100005 };
+export const AZAN_ALL_IDS: number[] = REMINDER_PRAYERS.flatMap(k => [AZAN_BASE[k], AZAN_BASE[k] + 10]);
+
+/**
+ * Schedule (or clear) a real lock-screen adhan alarm at each enabled prayer
+ * time. Uses the native alarm engine — the same OEM-resistant path the app's
+ * wake alarms use — so the adhan actually plays at prayer time even when the
+ * app is closed. Fajr always uses the dedicated Fajr adhan (with the Tathwīb);
+ * the other prayers use the user's chosen tone. Adhan tones play once (the
+ * native ring service detects the "azan" prefix) and the alarm auto-dismisses.
+ */
+export async function syncAzanAlarms(m: MuslimState | undefined, _lang: 'en' | 'ar' = 'en'): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+
+  // Always clear the previous set first so toggling off / changing tone sticks.
+  for (const id of AZAN_ALL_IDS) {
+    try { await AppBlocker.cancelAlarm({ id }); } catch { /* ignore */ }
+  }
+  if (!m?.coords) return;
+
+  // Driven by the prayer toggles + the chosen adhan tone (the same the sheet
+  // sets). 'silent' → no audible native adhan (a soundless tray notification is
+  // scheduled by syncPrayerReminders instead).
+  const toneId = adhanToneOf(m);
+  if (toneId === 'silent') return;
+
+  // Play the bundled web-asset recitation (public/sounds/azan_<x>.mp3). The
+  // native AlarmRingService checks public/sounds FIRST, so we ship ONE copy of
+  // each adhan (previously duplicated in res/raw, ~14 MB saved). Fajr uses its
+  // dedicated adhan.
+  const VALID = new Set(['azan_makkah', 'azan_madinah', 'azan_aqsa', 'azan_egypt']);
+  const toneSound = VALID.has(toneId) ? toneId : 'azan_makkah';
+  const now = Date.now();
+
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+    const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
+    if (!day) continue;
+    for (const key of REMINDER_PRAYERS) {
+      // Only prayers whose reminder is on (default on unless explicitly false).
+      if (m.reminders && (m.reminders as Record<string, boolean | undefined>)[key] === false) continue;
+      const at = day.times[key];
+      if (at.getTime() <= now) continue; // already passed
+      const sound = key === 'fajr' ? 'azan_fajr' : toneSound;
+      try {
+        await AppBlocker.scheduleAlarm({
+          id: AZAN_BASE[key] + dayOffset * 10,
+          atMs: at.getTime(),
+          task: `${PRAYER_LABELS[key].en} Adhan`,
+          sound,
+          days: [],                      // one-shot; re-armed on next tab open / rollover
+          mission: 'dismiss_auto_dismiss',
+          missionAutoDismissSecs: 300,
+          snoozeEnabled: false,
+          vibration: true,
+        });
+      } catch { /* ignore individual failures */ }
+    }
+  }
+}
+
+/**
+ * Fire the adhan ~`inSecs` seconds from now through the exact native path used
+ * at real prayer time, so users can test it without waiting. Uses a dedicated
+ * test id in the adhan band (routes through the no-full-screen adhan handler).
+ */
+export async function testAdhanNow(m: MuslimState | undefined, inSecs = 5): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  const toneId = adhanToneOf(m);
+  const VALID = new Set(['azan_makkah', 'azan_madinah', 'azan_aqsa', 'azan_egypt']);
+  const t = VALID.has(toneId) ? toneId : 'azan_makkah'; // 'silent' → test with Makkah
+  const sound = t; // public/sounds/azan_<x>.mp3 (native plays this copy)
+  try { await AppBlocker.cancelAlarm({ id: 5109999 }); } catch { /* ignore */ }
+  try {
+    await AppBlocker.scheduleAlarm({
+      id: 5109999,
+      atMs: Date.now() + inSecs * 1000,
+      task: 'Test Adhan',
+      sound,
+      days: [],
+      mission: 'dismiss_auto_dismiss',
+      missionAutoDismissSecs: 300,
+      snoozeEnabled: false,
+      vibration: true,
+    });
+  } catch { /* ignore */ }
+}
+
+// Notification adhan tone → bundled raw sound (android/app/src/main/res/raw/
+// adhan_<x>.mp3). A channel's sound is fixed at creation, so each tone gets its
+// own channel; Fajr has a dedicated adhan and there is a soundless 'silent'
+// channel. Bump CH_VER whenever the sound set changes so channels are recreated.
+const ADHAN_SOUND: Record<string, string> = {
+  azan_makkah:  'adhan_makkah.mp3',
+  azan_madinah: 'adhan_madinah.mp3',
+  azan_aqsa:    'adhan_aqsa.mp3',
+  azan_egypt:   'adhan_egypt.mp3',
+};
+const CH_VER = 'v4';
+const CH_PREFIX = `m360_adhan_${CH_VER}_`;
+
+/** Default adhan tone when none saved. */
+export function adhanToneOf(m: MuslimState | undefined): string {
+  return (m as any)?.adhanTone || 'azan_makkah';
+}
+/** The notification channel a prayer should fire on, given the chosen tone. */
+export function adhanChannelId(tone: string, isFajr: boolean): string {
+  if (tone === 'silent') return CH_PREFIX + 'silent';
+  if (isFajr) return CH_PREFIX + 'fajr';
+  return CH_PREFIX + (ADHAN_SOUND[tone] ? tone : 'azan_makkah');
+}
+
+async function ensurePrayerChannel(): Promise<void> {
+  const mk = async (id: string, name: string, sound?: string) => {
+    try {
+      await LocalNotifications.createChannel({
+        id, name,
+        description: 'Adhan reminder at prayer time',
+        importance: 5,
+        ...(sound ? { sound } : {}),
+        visibility: 1,
+        vibration: true,
+      });
+    } catch { /* Channel already exists or platform doesn't support it */ }
+  };
+  // The audible adhan is delivered by the native alarm engine (syncAzanAlarms),
+  // which plays the recitation from public/sounds — NOT by a notification-channel
+  // sound. So we no longer create per-tone channels that each embed the adhan in
+  // res/raw (that removes a ~14 MB duplicate of every recitation). Only the
+  // soundless 'silent' channel is needed here.
+  await mk(CH_PREFIX + 'silent', 'Prayer (silent)'); // no custom sound
+  // A quieter channel for the "did you pray?" follow-up — default sound, not
+  // the adhan, so it reads as a gentle check-in rather than a second call.
+  try {
+    await LocalNotifications.createChannel({
+      id: 'qa_checkin',
+      name: 'Prayer Check-in',
+      description: 'Follow-up asking if you prayed, ~45 min after each prayer',
+      importance: 4,
+      vibration: true,
+    });
+  } catch {
+    /* Channel already exists or platform doesn't support it */
+  }
+  // Gentle "prayer is coming" heads-up before the adhan (default sound).
+  try {
+    await LocalNotifications.createChannel({
+      id: 'qa_preadhan',
+      name: 'Pre-adhan reminder',
+      description: 'A heads-up a few minutes before each prayer time',
+      importance: 4,
+      vibration: true,
+    });
+  } catch {
+    /* Channel already exists or platform doesn't support it */
+  }
+}
+
+// Yes/No action buttons for the check-in notification. Registered once per sync;
+// the App-level listener ('localNotificationActionPerformed') logs the prayer.
+async function registerPrayerCheckInActions(lang: 'en' | 'ar' = 'en'): Promise<void> {
+  try {
+    await LocalNotifications.registerActionTypes({
+      types: [
+        {
+          id: 'PRAYER_CHECKIN',
+          actions: [
+            { id: 'PRAYED_YES', title: lang === 'ar' ? '✅ نعم، صلّيت' : '✅ Yes, prayed' },
+            { id: 'PRAYED_NO', title: lang === 'ar' ? '❌ لا، فاتتني' : '❌ No, missed it', destructive: true },
+          ],
+        },
+      ],
+    });
+  } catch {
+    /* platform doesn't support action types */
+  }
+}
+
+export async function ensureNotifPermission(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    // MIUI/OEM bug: LocalNotifications.checkPermissions() reports 'denied' even
+    // when notifications are actually enabled, which used to make us bail and
+    // schedule NOTHING (no adhan). Trust the native check — AppBlocker reads
+    // NotificationManagerCompat.areNotificationsEnabled() — as the source of truth.
+    let enabled = false;
+    try { enabled = !!(await AppBlocker.checkPermissions()).notifications; } catch { /* ignore */ }
+    if (!enabled) {
+      // First-run: pop the system dialog, then re-check natively.
+      try { await LocalNotifications.requestPermissions(); } catch { /* ignore */ }
+      try { enabled = !!(await AppBlocker.checkPermissions()).notifications; } catch { /* ignore */ }
+      // Last resort: honour the standard check too.
+      if (!enabled) {
+        try { enabled = (await LocalNotifications.checkPermissions()).display === 'granted'; } catch { /* ignore */ }
+      }
+    }
+    if (enabled) await ensurePrayerChannel();
+    return enabled;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * (Re)schedule today's remaining prayer reminders + tomorrow's set. Local
+ * notifications don't support day-of-week adhan repetition with a custom sound
+ * reliably across platforms, so we schedule concrete upcoming fire times and
+ * refresh them whenever the Muslim tab opens.
+ */
+export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+  if (!Capacitor.isNativePlatform() || !m?.coords) return;
+
+  // Keep the persistent status-bar notification showing the next prayer time.
+  // Done before the notification-permission gate so it works even if adhan
+  // reminders are disabled.
+  pushPrayerScheduleToNotification(m, lang).catch(() => {});
+
+  // (Re)arm the full-adhan lock-screen alarms if the user enabled them. Runs
+  // independently of the notification-permission gate — it uses the native
+  // alarm engine, not local notifications.
+  syncAzanAlarms(m, lang).catch(() => {});
+  // Night/Ramadan alarms (Suhoor end, Iftar, Tahajjud) — native engine too.
+  syncExtraPrayerAlarms(m).catch(() => {});
+
+  const granted = await ensureNotifPermission();
+  if (!granted) return;
+
+  // Android: "Did you pray?" is a native heads-up notification whose Yes / No
+  // buttons are answered without opening the app (PrayerCheckInReceiver).
+  const nativeCheckIns = Capacitor.getPlatform() === 'android';
+  if (nativeCheckIns) syncCheckIns(m, lang).catch(() => {});
+
+  // Ensure the Yes/No check-in buttons exist before scheduling.
+  await registerPrayerCheckInActions(lang);
+
+  // Clear our previously scheduled prayer notifications + check-ins (all day
+  // offsets: base id and the +10 "tomorrow" copy).
+  try {
+    const ourIds = new Set<number>();
+    for (const base of [...Object.values(IDS), ...Object.values(CHECKIN_IDS), ...Object.values(PRE_ADHAN_IDS)]) {
+      ourIds.add(base);
+      ourIds.add(base + 10);
+    }
+    const pending = await LocalNotifications.getPending();
+    const ours = pending.notifications.filter((n) => ourIds.has(n.id));
+    if (ours.length) await LocalNotifications.cancel({ notifications: ours.map((n) => ({ id: n.id })) });
+  } catch {
+    /* ignore */
+  }
+
+  const now = Date.now();
+  const tone = adhanToneOf(m);          // which adhan the notification plays
+  const silent = tone === 'silent';
+  const toSchedule: any[] = [];
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+    const dayDate = new Date(now + dayOffset * 24 * 3600 * 1000);
+    const day = computeDay(m, dayDate);
+    if (!day) continue;
+    const ymd = todayYmd(dayDate); // day the check-in should log against
+    for (const key of REMINDER_PRAYERS) {
+      const enabled = !(m.reminders && m.reminders[key] === false);
+      if (!enabled) continue;
+      const at = day.times[key];
+      const isFajr = key === 'fajr';
+
+      // When a tone is chosen, the audible adhan + its heads-up notification are
+      // delivered by the reliable native alarm engine (syncAzanAlarms), so we do
+      // NOT also post a local notification here (avoids a double alert). Only the
+      // 'silent' option uses a local soundless notification at prayer time.
+      if (silent && at.getTime() > now) {
+        toSchedule.push({
+          id: IDS[key] + dayOffset * 10, // distinct id for tomorrow's copy
+          title: `${PRAYER_LABELS[key].en} • ${PRAYER_LABELS[key].ar}`,
+          body: `It's time for ${PRAYER_LABELS[key].en} prayer.`,
+          schedule: { at, allowWhileIdle: true },
+          smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52',
+          channelId: adhanChannelId('silent', isFajr),
+        });
+      }
+
+      // Optional pre-adhan heads-up N minutes before the prayer time.
+      const preMins = Number((m as any).preAdhanMins) || 0;
+      if (preMins > 0) {
+        const preAt = new Date(at.getTime() - preMins * 60 * 1000);
+        if (preAt.getTime() > now) {
+          toSchedule.push({
+            id: PRE_ADHAN_IDS[key] + dayOffset * 10,
+            title: `${PRAYER_LABELS[key].en} in ${preMins} min`,
+            body: `${PRAYER_LABELS[key].en} (${PRAYER_LABELS[key].ar}) is in ${preMins} minutes.`,
+            schedule: { at: preAt, allowWhileIdle: true },
+            smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52',
+            channelId: 'qa_preadhan',
+          });
+        }
+      }
+
+      // "Did you pray?" check-in 45 min later. Independent future-check — a
+      // prayer that passed a few minutes ago still has a future check-in.
+      const checkAt = new Date(at.getTime() + CHECKIN_DELAY_MS);
+      if (!nativeCheckIns && checkAt.getTime() > now) {
+        toSchedule.push({
+          id: CHECKIN_IDS[key] + dayOffset * 10,
+          title: lang === 'ar' ? PRAYER_LABELS[key].ar : PRAYER_LABELS[key].en,
+          body: lang === 'ar' ? `هل صلّيت ${PRAYER_LABELS[key].ar}؟` : `Did you pray ${PRAYER_LABELS[key].en}?`,
+          schedule: { at: checkAt, allowWhileIdle: true },
+          actionTypeId: 'PRAYER_CHECKIN',
+          extra: { prayerKey: key, ymd },
+          smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52',
+          channelId: 'qa_checkin',
+        });
+      }
+    }
+  }
+  if (toSchedule.length) {
+    try {
+      await LocalNotifications.schedule({ notifications: toSchedule });
+    } catch {
+      // Retry without custom sound if the sound asset isn't bundled yet.
+      try {
+        await LocalNotifications.schedule({
+          notifications: toSchedule.map(({ sound, ...n }) => n),
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+/**
+ * Android only: hand today's and tomorrow's "Did you pray …?" check-ins to the
+ * native scheduler (45 min after each prayer). Prayers already answered are
+ * skipped, so call again whenever salahLog / salahMissed change.
+ */
+export async function syncCheckIns(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android' || !m?.coords) return;
+  const ar = lang === 'ar';
+  const now = Date.now();
+  const items: any[] = [];
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+    const dayDate = new Date(now + dayOffset * 24 * 3600 * 1000);
+    const day = computeDay(m, dayDate);
+    if (!day) continue;
+    const ymd = todayYmd(dayDate);
+    for (const key of REMINDER_PRAYERS) {
+      if (m.reminders && m.reminders[key] === false) continue;
+      const k = key as 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+      if (m.salahLog?.[ymd]?.[k] || m.salahMissed?.[ymd]?.[k]) continue;
+      const at = day.times[key].getTime() + CHECKIN_DELAY_MS;
+      if (at <= now) continue;
+      const name = PRAYER_LABELS[key][ar ? 'ar' : 'en'];
+      items.push({
+        id: CHECKIN_IDS[key] + dayOffset * 10, at, ymd, p: key,
+        title: ar ? `هل صلّيت ${name}؟` : `Did you pray ${name}?`,
+        body: ar ? 'اضغط «نعم» أو «لا» — لا حاجة لفتح التطبيق.' : 'Tap Yes or No — no need to open the app.',
+        yes: ar ? '✅ نعم، صلّيت' : '✅ Yes, I prayed',
+        no: ar ? '❌ لا' : '❌ No',
+        later: ar ? '⏰ لاحقاً' : '⏰ Later',
+      });
+    }
+  }
+  try { await AppBlocker.scheduleCheckIns({ json: JSON.stringify(items) }); } catch { /* older native build */ }
+}
+
+/** Apply Yes / No answers tapped on the native check-in notifications. */
+export async function applyCheckInAnswers(): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android') return;
+  try {
+    const r = await AppBlocker.consumeCheckInAnswers();
+    const list = JSON.parse(r?.json || '[]');
+    if (!Array.isArray(list)) return;
+    for (const a of list) {
+      if (a?.ymd && a.p && (a.status === 'prayed' || a.status === 'missed')) setPrayerStatus(a.ymd, a.p, a.status);
+    }
+  } catch { /* older native build */ }
+}
+
+// ── Daily "read Quran" reminder ─────────────────────────────────────────────
+const QURAN_REMINDER_ID = 3400;
+export async function syncQuranReminder(m: MuslimState | undefined): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try { await LocalNotifications.cancel({ notifications: [{ id: QURAN_REMINDER_ID }] }); } catch { /* ignore */ }
+  const r = (m as any)?.quranReminder;
+  if (!r || !r.enabled) return;
+  const granted = await ensureNotifPermission();
+  if (!granted) return;
+  try {
+    await LocalNotifications.createChannel({
+      id: 'qa_quran', name: 'Quran reminder',
+      description: 'Daily reminder to read Quran', importance: 4, vibration: true,
+    });
+  } catch { /* ignore */ }
+  try {
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: QURAN_REMINDER_ID,
+        title: '📖 Quran',
+        body: 'Time for your daily Quran reading — even a few verses counts.',
+        schedule: { on: { hour: r.hour | 0, minute: r.minute | 0 }, allowWhileIdle: true },
+        smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52',
+        channelId: 'qa_quran',
+      }],
+    });
+  } catch { /* ignore */ }
+}
+
+// ── Night / Ramadan alarms (Suhoor end · Iftar · Tahajjud) ──────────────────
+// Dedicated id band (>= 100000, OUTSIDE the adhan band) so they ring as full
+// wake alarms via the native engine. Times come from computeDay (suhoorEnds,
+// iftar, lastThird). Cleared + re-armed on every sync so toggles take effect.
+const EXTRA_BASE: Record<string, number> = { suhoor: 5200001, iftar: 5200002, tahajjud: 5200003 };
+export const EXTRA_ALL_IDS: number[] = Object.values(EXTRA_BASE).flatMap((id) => [id, id + 10]);
+export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  for (const id of EXTRA_ALL_IDS) { try { await AppBlocker.cancelAlarm({ id }); } catch { /* ignore */ } }
+  const ex = (m as any)?.extraAlarms;
+  if (!m?.coords || !ex) return;
+  const now = Date.now();
+  const SND: Record<string, string> = { suhoor: 'awakening', iftar: 'uplifting', tahajjud: 'awakening' };
+  const LABEL: Record<string, string> = { suhoor: 'Suhoor ends', iftar: 'Iftar time', tahajjud: 'Tahajjud' };
+  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+    const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
+    if (!day) continue;
+    const times: Record<string, Date> = { suhoor: day.suhoorEnds, iftar: day.iftar, tahajjud: day.lastThird };
+    for (const key of ['suhoor', 'iftar', 'tahajjud'] as const) {
+      if (!ex[key]) continue;
+      const at = times[key];
+      if (!at || at.getTime() <= now) continue;
+      try {
+        await AppBlocker.scheduleAlarm({
+          id: EXTRA_BASE[key] + dayOffset * 10,
+          atMs: at.getTime(),
+          task: LABEL[key],
+          sound: SND[key],
+          days: [],
+          mission: 'dismiss_no_mission',
+          snoozeEnabled: true,
+          snoozeDurationMins: 5,
+          vibration: true,
+        });
+      } catch { /* ignore */ }
+    }
+  }
+}
+
+/** Every native alarm id owned by this module — adhan (today/tomorrow), suhoor /
+ *  iftar / tahajjud and the test adhan. */
+export const MUSLIM_ALARM_IDS: number[] = [...AZAN_ALL_IDS, ...EXTRA_ALL_IDS, 5109999];

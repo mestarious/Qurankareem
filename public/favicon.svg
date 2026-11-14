@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0AB65E"/>
+      <stop offset="0.55" stop-color="#059B52"/>
+      <stop offset="1" stop-color="#046F3B"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx="0.5" cy="0.18" r="0.9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="crescent">
+      <rect width="1024" height="1024" fill="black"/>
+      <circle cx="470" cy="520" r="262" fill="white"/>
+      <circle cx="575" cy="470" r="238" fill="black"/>
+    </mask>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#00351c" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <!-- squircle background -->
+  <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230" fill="url(#gloss)"/>
+  <!-- crescent -->
+  <g filter="url(#soft)">
+    <rect width="1024" height="1024" fill="#ffffff" mask="url(#crescent)"/>
+  </g>
+  <!-- star -->
+  <g filter="url(#soft)" transform="translate(690 405) scale(1.15)">
+    <path fill="#ffffff" d="M0,-70 L20.6,-21.6 73,-21.6 30.9,9.9 46.9,60 0,30 -46.9,60 -30.9,9.9 -73,-21.6 -20.6,-21.6 Z"/>
+  </g>
+</svg>
