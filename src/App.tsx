@@ -20,7 +20,7 @@ import { runBackHandlers } from './utils/backStack';
 
 const QuranTab = lazy(() => import('./components/QuranTab').then(m => ({ default: m.QuranTab })));
 const Qibla = lazy(() => import('./muslim/Qibla').then(m => ({ default: m.Qibla })));
-const Dhikr = lazy(() => import('./muslim/Dhikr').then(m => ({ default: m.Dhikr })));
+const TasbeehHub = lazy(() => import('./components/TasbeehHub').then(m => ({ default: m.TasbeehHub })));
 const Adhkar = lazy(() => import('./muslim/Adhkar').then(m => ({ default: m.Adhkar })));
 const Duas = lazy(() => import('./muslim/Duas').then(m => ({ default: m.Duas })));
 const HijriFasting = lazy(() => import('./muslim/HijriFasting').then(m => ({ default: m.HijriFasting })));
@@ -203,7 +203,10 @@ export default function App() {
   };
   // Screens that draw their own header with a back button.
   const SELF_HEADER = new Set(['adhkar', 'duas', 'events']);
-  const openPage = (p: NonNullable<typeof page>) => setPage(p);
+  const openPage = (p: NonNullable<typeof page>) => {
+    if (p === 'tasbeeh') { updateState({ tab: 'tasbeeh' }); return; }
+    setPage(p);
+  };
   const closePage = () => setPage(null);
 
   const pageView = page && (
@@ -224,7 +227,6 @@ export default function App() {
         {page === 'adhkar'      && <Adhkar state={state} onChangeState={updateState} lang={lg} onGoBack={closePage} />}
         {page === 'duas'        && <Duas state={state} onChangeState={updateState} lang={lg} onGoBack={closePage} />}
         {page === 'events'      && <IslamicEvents state={state} onChangeState={updateState} lang={lg} onGoBack={closePage} />}
-        {page === 'tasbeeh'     && <Dhikr state={state} onChangeState={updateState} lang={lg} />}
         {page === 'calendar'    && <HijriFasting state={state} onChangeState={updateState} lang={lg} />}
         {page === 'zakat'       && <ZakatCalculator state={state} onChangeState={updateState} lang={lg} />}
         {page === 'adhan_alarm' && <PrayerTimes state={state} onChangeState={updateState} lang={lg} />}
@@ -288,7 +290,7 @@ export default function App() {
                 {state.tab === 'home'     && <PrayerHome state={state} onChangeState={updateState} onOpenFeature={openPage} />}
                 {state.tab === 'quran'    && <QuranTab state={state} onChangeState={updateState} />}
                 {state.tab === 'qibla'    && <div className="pb-28" style={{ paddingTop: '8px' }}><Qibla state={state} onChangeState={updateState} lang={lg} /></div>}
-                {state.tab === 'tasbeeh'  && <div className="pb-28" style={{ paddingTop: '8px' }}><Dhikr state={state} onChangeState={updateState} lang={lg} /></div>}
+                {state.tab === 'tasbeeh'  && <TasbeehHub state={state} onChangeState={updateState} />}
                 {state.tab === 'settings' && settingsView}
               </>
             )}

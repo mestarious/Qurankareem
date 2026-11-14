@@ -10,7 +10,13 @@ interface Props {
   lang: 'en' | 'ar';
   /** Recite one dhikr from the Azkar screen: its own text, target and count
    *  (kept apart from the main tasbih session; still adds to today's total). */
-  custom?: { ar: string; title: string; target: number; onBack: () => void };
+  custom?: { ar: string; title: string; target: number; onBack: () => void;
+    /** Called when the count reaches the target (e.g. to advance to the next dhikr). */
+    onComplete?: () => void;
+    /** Meaning shown under the Arabic. */
+    translation?: string;
+    /** Hide the built-in back link (the host draws its own navigation). */
+    hideBack?: boolean };
 }
 
 const GREEN = '#059B52';
@@ -250,6 +256,7 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
     const daily = { ...(m.dhikrDaily || {}) };
     daily[today] = (daily[today] || 0) + 1;
     if (custom) setCustomCount(count + 1);
+    if (custom && willComplete && custom.onComplete) window.setTimeout(custom.onComplete, 650);
     patch({
       ...(custom ? {} : { dhikrSessionCount: count + 1 }),
       dhikrTotal: (m.dhikrTotal || 0) + 1,
@@ -303,7 +310,7 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
 
       {/* ── Top controls: (back to Azkar) + reset + sound ── */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-        {custom && (
+        {custom && !custom.hideBack && (
           <button onClick={custom.onBack} aria-label={A('رجوع إلى الذكر', 'Back to the dhikr')}
             style={{ marginInlineEnd: 'auto', background: 'none', border: 'none', cursor: 'pointer',
               color: GREEN, fontSize: 14, fontWeight: 800, padding: '6px 2px' }}>
@@ -373,6 +380,11 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
             background: 'rgba(5,155,82,.08)', border: '1px solid rgba(5,155,82,.2)' }}>
             {custom.ar}
           </div>
+          {custom.translation && (
+            <div style={{ textAlign: 'center', color: 'rgba(255,255,255,.55)', fontSize: 12.5, lineHeight: 1.5, marginTop: 8, padding: '0 6px' }}>
+              {custom.translation}
+            </div>
+          )}
         </div>
       ) : (
         <div style={{ textAlign: 'center', fontSize: 22, color: '#fff', fontWeight: 800,

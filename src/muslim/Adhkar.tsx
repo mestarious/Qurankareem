@@ -11,7 +11,7 @@ interface Props {
   onGoBack: () => void;
 }
 
-interface AdhkarItem {
+export interface AdhkarItem {
   id: string;
   arabic: string;
   transliteration: string;
@@ -20,7 +20,7 @@ interface AdhkarItem {
   source: string;
 }
 
-const MORNING: AdhkarItem[] = [
+export const MORNING: AdhkarItem[] = [
   { id: 'm1', arabic: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إِلاَّ اللهُ وَحْدَهُ لاَ شَرِيكَ لَهُ', transliteration: "Asbahna wa asbahal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah", translation: "We have reached the morning and at this very time all dominion belongs to Allah...", count: 1, source: 'Abu Dawud' },
   { id: 'm2', arabic: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ', transliteration: "Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namutu, wa ilaykan-nushur", translation: "O Allah, by Your leave we have reached the morning and by Your leave we have reached the evening...", count: 1, source: 'Tirmidhi' },
   { id: 'm3', arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لاَ إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ', transliteration: "Allahumma anta rabbi la ilaha illa ant, khalaqtani wa ana abduk, wa ana ala ahdika wa wa'dika mastata't", translation: "O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant...", count: 1, source: 'Bukhari' },
@@ -38,7 +38,7 @@ const MORNING: AdhkarItem[] = [
   { id: 'm15', arabic: 'أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ', transliteration: "Astaghfirullaha wa atubu ilayh", translation: "I seek forgiveness from Allah and repent to Him.", count: 100, source: 'Bukhari / Muslim' },
 ];
 
-const EVENING: AdhkarItem[] = [
+export const EVENING: AdhkarItem[] = [
   { id: 'e1', arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إِلاَّ اللهُ وَحْدَهُ لاَ شَرِيكَ لَهُ', transliteration: "Amsayna wa amsal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah", translation: "We have reached the evening and at this very time all dominion belongs to Allah...", count: 1, source: 'Abu Dawud' },
   { id: 'e2', arabic: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ', transliteration: "Allahumma bika amsayna, wa bika asbahna, wa bika nahya, wa bika namutu, wa ilaykal-masir", translation: "O Allah, by Your leave we have reached the evening and by Your leave we have reached the morning...", count: 1, source: 'Tirmidhi' },
   { id: 'e3', arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لاَ إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ', transliteration: "Allahumma anta rabbi la ilaha illa ant, khalaqtani wa ana abduk, wa ana ala ahdika wa wa'dika mastata't", translation: "O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant...", count: 1, source: 'Bukhari' },

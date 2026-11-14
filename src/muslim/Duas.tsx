@@ -447,7 +447,7 @@ export const DUAS: Dua[] = [
 ];
 
 /** Folder order, colour and emoji for each category (Muslim-tab look, 3 per row). */
-const CATS: { key: string; en: string; ar: string; emoji: string; color: string }[] = [
+export const CATS: { key: string; en: string; ar: string; emoji: string; color: string }[] = [
   { key: 'Morning',     en: 'Morning',        ar: 'الصباح',            emoji: '🌅', color: '#F59E0B' },
   { key: 'Evening',     en: 'Evening',        ar: 'المساء',            emoji: '🌇', color: '#8B5CF6' },
   { key: 'After Salah', en: 'After Salah',    ar: 'بعد الصلاة',        emoji: '🕌', color: '#059B52' },
