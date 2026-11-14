@@ -40,6 +40,7 @@ export interface AzanNativePlugin {
     snoozeDurationMins?: number;
     snoozeLimit?: number;
     vibration?: boolean;
+    voiceMessage?: string;       // spoken by the native ring service (TTS)
   }): Promise<void>;
   /** Adhan playback loudness (0–100), read by the native ring service. */
   setAdhanVolume(opts: { percent: number }): Promise<void>;

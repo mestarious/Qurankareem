@@ -284,6 +284,9 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
   syncAzanAlarms(m, lang).catch(() => {});
   // Night/Ramadan alarms (Suhoor end, Iftar, Tahajjud) — native engine too.
   syncExtraPrayerAlarms(m).catch(() => {});
+  // Adhkar + Sunnah fasting reminders (re-armed each app open).
+  syncAdhkarReminders(m, lang).catch(() => {});
+  syncFastingReminders(m).catch(() => {});
 
   const granted = await ensureNotifPermission();
   if (!granted) return;
@@ -506,6 +509,80 @@ export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise
   }
 }
 
+// ── Morning & evening adhkar reminders ──────────────────────────────────────
+// Dedicated adhkar alarm band (5400001 morning, 5400002 evening) — read by the
+// native dismiss path to deep-link into the adhkar screen.
+export const ADHKAR_ALARM_IDS = [5400001, 5400002];
+export async function syncAdhkarReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  // Clean up the old-style silent notifications and any existing adhkar alarms.
+  for (const id of [3410, 3411]) { try { await LocalNotifications.cancel({ notifications: [{ id }] }); } catch { /* ignore */ } }
+  for (const id of ADHKAR_ALARM_IDS) { try { await AppBlocker.cancelAlarm({ id }); } catch { /* ignore */ } }
+  const r = (m as any)?.adhkarReminders;
+  if (!r || (!r.morning?.enabled && !r.evening?.enabled)) return;
+
+  const two = (n: number) => String(n).padStart(2, '0');
+  const nextAt = (hour: number, minute: number) => {
+    const d = new Date(); d.setHours(hour, minute, 0, 0);
+    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  };
+  const sched = async (id: number, hour: number, minute: number, when: 'morning' | 'evening') => {
+    const voice = when === 'morning'
+      ? (lang === 'ar' ? 'حان وقت أذكار الصباح.' : 'It is time for your morning adhkar.')
+      : (lang === 'ar' ? 'حان وقت أذكار المساء.' : 'It is time for your evening adhkar.');
+    const task = when === 'morning'
+      ? (lang === 'ar' ? 'أذكار الصباح' : 'Morning Adhkar')
+      : (lang === 'ar' ? 'أذكار المساء' : 'Evening Adhkar');
+    try {
+      await AppBlocker.scheduleAlarm({
+        id, atMs: nextAt(hour, minute), task, sound: 'awakening',
+        timeStr: `${two(hour)}:${two(minute)}`, days: [0, 1, 2, 3, 4, 5, 6],
+        // Spoken reminder in the app language; no puzzle — a plain Dismiss. Opening
+        // it deep-links to the adhkar screen (native dismiss path → openAdhkar).
+        mission: 'dismiss_no_mission', snoozeEnabled: false, vibration: true,
+        voiceMessage: voice,
+      });
+    } catch { /* ignore */ }
+  };
+  if (r.morning?.enabled) await sched(5400001, r.morning.hour | 0, r.morning.minute | 0, 'morning');
+  if (r.evening?.enabled) await sched(5400002, r.evening.hour | 0, r.evening.minute | 0, 'evening');
+}
+
+// ── Sunnah fasting reminders (evening before each recommended fast day) ──────
+export async function syncFastingReminders(m: MuslimState | undefined): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  const ids = [3420, 3421, 3422, 3423, 3424, 3425, 3426];
+  for (const id of ids) { try { await LocalNotifications.cancel({ notifications: [{ id }] }); } catch { /* ignore */ } }
+  const r = (m as any)?.fastingReminders;
+  if (!r || !r.enabled) return;
+  if (!(await ensureNotifPermission())) return;
+  try {
+    await LocalNotifications.createChannel({ id: 'qa_fasting', name: 'Fasting reminder',
+      description: 'Sunnah fasting reminders', importance: 4, vibration: true });
+  } catch { /* ignore */ }
+  const hour = r.hour ?? 20, minute = r.minute ?? 0;
+  const now = Date.now();
+  const toSchedule: any[] = [];
+  let slot = 0;
+  for (let d = 1; d <= 7 && slot < ids.length; d++) {
+    const fastDay = new Date(now + d * 24 * 3600 * 1000);
+    const hint = fastingHint(fastDay);
+    if (!hint || hint.reason === 'Ramadan') continue; // skip Ramadan (continuous/obvious)
+    const remindAt = new Date(fastDay);
+    remindAt.setDate(remindAt.getDate() - 1);
+    remindAt.setHours(hour, minute, 0, 0);
+    if (remindAt.getTime() <= now) continue;
+    toSchedule.push({
+      id: ids[slot++], title: '🌙 Sunnah fast tomorrow',
+      body: `Tomorrow is ${hint.reason} — a Sunnah fasting day. Make your intention tonight.`,
+      schedule: { at: remindAt, allowWhileIdle: true },
+      smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52', channelId: 'qa_fasting',
+    });
+  }
+  if (toSchedule.length) { try { await LocalNotifications.schedule({ notifications: toSchedule }); } catch { /* ignore */ } }
+}
+
 /** Every native alarm id owned by this module — adhan (today/tomorrow), suhoor /
  *  iftar / tahajjud and the test adhan. */
-export const MUSLIM_ALARM_IDS: number[] = [...AZAN_ALL_IDS, ...EXTRA_ALL_IDS, 5109999];
+export const MUSLIM_ALARM_IDS: number[] = [...AZAN_ALL_IDS, ...EXTRA_ALL_IDS, ...ADHKAR_ALARM_IDS, 5109999];

@@ -5,7 +5,7 @@ export const DEFAULT_STATE: AppState = {
   languageSelected: false,
   theme: 'dark',
   screen: 'main',
-  tab: 'prayer',
+  tab: 'home',
   name: 'user',
   activeAlarm: null,
   activeAzanAlarm: null,

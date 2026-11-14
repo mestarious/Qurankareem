@@ -121,7 +121,7 @@ export interface AppState {
   /** Current screen. Only 'main' is used; kept for components that check it. */
   screen: 'main';
   /** Bottom-nav tab. */
-  tab: 'prayer' | 'quran' | 'qibla';
+  tab: 'home' | 'quran' | 'qibla' | 'tasbeeh' | 'settings';
   /** Present so shared components (prayer check-in) can test for onboarding. */
   name?: string;
   activeAlarm?: unknown;

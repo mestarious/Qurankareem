@@ -985,3 +985,8 @@ html, body, #root {
 
 /* Back/forward arrows point the reading direction in Arabic (RTL). */
 [dir="rtl"] .m360-dir-icon { transform: scaleX(-1); }
+
+/* Quran & Azan: deep-navy theme for the main shell. */
+.app-theme-dark.qa-navy {
+  background: linear-gradient(180deg, #16284a 0%, #1a2e52 45%, #1d3359 100%) !important;
+}
