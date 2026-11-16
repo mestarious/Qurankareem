@@ -77,8 +77,12 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
     const item = folder.items[Math.min(idx, folder.items.length - 1)];
     const go = (i: number) => { setIdx(Math.max(0, Math.min(folder.items.length - 1, i))); setShowList(false); setFinished(false); };
     const onComplete = () => {
-      setDoneIds(prev => new Set(prev).add(item.id));
-      if (idx < folder.items.length - 1) setIdx(idx + 1);
+      const completed = new Set(doneIds).add(item.id);
+      setDoneIds(completed);
+      const isUnfinished = (z: ZikrItem) => !completed.has(z.id);
+      const next = folder.items.findIndex((z, i) => i > idx && isUnfinished(z));
+      const remaining = next >= 0 ? next : folder.items.findIndex(isUnfinished);
+      if (remaining >= 0) setIdx(remaining);
       else setFinished(true);
     };
     const navBtn = (label: string, disabled: boolean, onClick: () => void) => (
