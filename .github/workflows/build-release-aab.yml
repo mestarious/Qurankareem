@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - ccr-fb587ea5-bbi04w
     paths:
       - '.aab-release'
   workflow_dispatch:
