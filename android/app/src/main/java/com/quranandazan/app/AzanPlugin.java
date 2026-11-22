@@ -607,11 +607,12 @@ public class AzanPlugin extends Plugin {
     }
 
     @PluginMethod public void requestNotificationPermission(PluginCall call) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Capacitor handles runtime permissions — just open settings as fallback
-            openIntent(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName()));
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            openAppSettings(call);
+            return;
         }
+        openIntent(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName()));
         call.resolve();
     }
 

@@ -239,29 +239,21 @@ async function registerPrayerCheckInActions(lang: 'en' | 'ar' = 'en'): Promise<v
   }
 }
 
-export async function ensureNotifPermission(): Promise<boolean> {
+export async function hasPrayerNotificationPermission(): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
-  try {
-    // MIUI/OEM bug: LocalNotifications.checkPermissions() reports 'denied' even
-    // when notifications are actually enabled, which used to make us bail and
-    // schedule NOTHING (no adhan). Trust the native check — AppBlocker reads
-    // NotificationManagerCompat.areNotificationsEnabled() — as the source of truth.
-    let enabled = false;
-    try { enabled = !!(await AppBlocker.checkPermissions()).notifications; } catch { /* ignore */ }
-    if (!enabled) {
-      // First-run: pop the system dialog, then re-check natively.
-      try { await LocalNotifications.requestPermissions(); } catch { /* ignore */ }
-      try { enabled = !!(await AppBlocker.checkPermissions()).notifications; } catch { /* ignore */ }
-      // Last resort: honour the standard check too.
-      if (!enabled) {
-        try { enabled = (await LocalNotifications.checkPermissions()).display === 'granted'; } catch { /* ignore */ }
-      }
-    }
-    if (enabled) await ensurePrayerChannel();
-    return enabled;
-  } catch {
-    return false;
+  if (Capacitor.getPlatform() === 'android') {
+    // Use the Android notification manager because the standard check can
+    // report the wrong status on some devices.
+    try { return (await AppBlocker.checkPermissions()).notifications; } catch { /* fall back */ }
   }
+  try { return (await LocalNotifications.checkPermissions()).display === 'granted'; }
+  catch { return false; }
+}
+
+async function ensureNotifPermission(): Promise<boolean> {
+  if (!(await hasPrayerNotificationPermission())) return false;
+  try { await ensurePrayerChannel(); return true; }
+  catch { return false; }
 }
 
 /**

@@ -7,7 +7,7 @@ import AzanNative from './plugins/AzanNative';
 import { DEFAULT_STATE } from './state/defaultState';
 import { PrayerTimes } from './muslim/PrayerTimes';
 import { PrayerHome, NAVY, MINT, type HomeFeature } from './components/PrayerHome';
-import { MuslimPermissionGate } from './muslim/MuslimPermissionGate';
+import { PrayerPermissions } from './components/PrayerPermissions';
 import { PrayerNotifSheet } from './muslim/PrayerTimesList';
 import { PrayerCheckIn } from './muslim/PrayerCheckIn';
 import { setPrayerStatus } from './muslim/prayerLog';
@@ -56,12 +56,6 @@ export default function App() {
   // Full-screen page opened from Home (feature grid) or Settings (adhan alarm).
   const [page, setPage] = useState<HomeFeature | 'adhan_alarm' | null>(null);
   const [showAdhanSheet, setShowAdhanSheet] = useState(false);
-  // One-time native setup check (notifications, exact alarms, battery) so the
-  // adhan rings reliably. Shown once a location is set, until dismissed.
-  const [permGateDone, setPermGateDone] = useState(() => {
-    try { return localStorage.getItem('qa_perm_gate_done') === '1'; } catch { return false; }
-  });
-
   const updateState = (update: Partial<AppState>) => setState(prev => ({ ...prev, ...update }));
 
   const lang = ((state.language || 'en') as LangCode);
@@ -95,16 +89,6 @@ export default function App() {
     syncPrayerReminders(muslim, lg).catch(() => {});
     syncAzanAlarms(muslim, lg).catch(() => {});
   };
-
-  // Exact alarms (Android 12+) — without them the adhan can be deferred.
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await AzanNative.canScheduleExactAlarms();
-        if (res && res.granted === false) await AzanNative.requestExactAlarmPermission();
-      } catch { /* ignore */ }
-    })();
-  }, []);
 
   // Re-arm the adhan alarms + reminders on launch and every resume, reading the
   // latest coords/config through a ref.
@@ -270,6 +254,10 @@ export default function App() {
         </button>
       ))}
 
+      {Capacitor.isNativePlatform() && <PrayerPermissions lang={lg} onNotificationsChanged={() => {
+        syncPrayerReminders(state.muslim, lg).catch(() => {});
+      }} />}
+
       <PrayerSettings muslim={state.muslim} lang={lang} applyPrayerCfg={applyPrayerCfg} />
 
       <div className="text-center text-[12px] text-white/30">Quran &amp; Azan · v1.0</div>
@@ -316,14 +304,6 @@ export default function App() {
               );
             })}
           </nav>
-        )}
-
-        {Capacitor.isNativePlatform() && !permGateDone && !!state.muslim?.coords && (
-          <MuslimPermissionGate state={state} onChangeState={updateState} lang={lg}
-            onDismiss={() => {
-              try { localStorage.setItem('qa_perm_gate_done', '1'); } catch { /* ignore */ }
-              setPermGateDone(true);
-            }} />
         )}
 
         {showAdhanSheet && (
