@@ -256,12 +256,12 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
     const daily = { ...(m.dhikrDaily || {}) };
     daily[today] = (daily[today] || 0) + 1;
     if (custom) setCustomCount(count + 1);
-    if (custom && willComplete && custom.onComplete) window.setTimeout(custom.onComplete, 650);
     patch({
       ...(custom ? {} : { dhikrSessionCount: count + 1 }),
       dhikrTotal: (m.dhikrTotal || 0) + 1,
       dhikrDaily: daily,
     });
+    if (willComplete) custom?.onComplete?.();
   }, [count, safeTarget, skin, m, muted, custom]);
 
   const decrease = useCallback(() => {
