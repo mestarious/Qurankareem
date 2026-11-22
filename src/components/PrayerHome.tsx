@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AppState, MuslimState } from '../types';
-import { computeDay, nextPrayer, fmtCountdown, PRAYER_LABELS, PRAYER_ORDER, type PrayerKey } from '../muslim/prayer';
+import { computeDay, nextPrayer, PRAYER_LABELS, PRAYER_ORDER, type PrayerKey } from '../muslim/prayer';
 import { toHijri, fmtHijri } from '../muslim/hijri';
 import { todayYmd, setPrayerStatus, FARD_PRAYERS } from '../muslim/prayerLog';
 import { syncPrayerReminders } from '../muslim/reminders';
@@ -25,20 +25,6 @@ const ICONS: Record<PrayerKey, string> = {
   fajr: '🌙', sunrise: '🌅', dhuhr: '☀️', asr: '🌤️', maghrib: '🌇', isha: '🌌',
 };
 
-/** Short, well-known prophetic sayings — one is shown per day. */
-const DAILY_HADITH: { en: string; ar: string }[] = [
-  { en: 'Do not become angry.', ar: 'لا تغضب' },
-  { en: 'Actions are judged by intentions.', ar: 'إنما الأعمال بالنيات' },
-  { en: 'Smiling at your brother is charity.', ar: 'تبسمك في وجه أخيك صدقة' },
-  { en: 'The best of you are those who learn the Quran and teach it.', ar: 'خيركم من تعلم القرآن وعلمه' },
-  { en: 'Make things easy, do not make them hard.', ar: 'يسروا ولا تعسروا' },
-  { en: 'Purity is half of faith.', ar: 'الطهور شطر الإيمان' },
-  { en: 'The most beloved deeds to Allah are the most consistent, even if small.', ar: 'أحب الأعمال إلى الله أدومها وإن قل' },
-  { en: 'Whoever believes in Allah and the Last Day, let him speak good or remain silent.', ar: 'من كان يؤمن بالله واليوم الآخر فليقل خيرا أو ليصمت' },
-  { en: 'None of you truly believes until he loves for his brother what he loves for himself.', ar: 'لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه' },
-  { en: 'Religion is sincere advice.', ar: 'الدين النصيحة' },
-];
-
 /** Consecutive days (ending today, or yesterday if today isn't finished) with all five prayers logged. */
 function prayerStreak(m: MuslimState | undefined): number {
   const log = m?.salahLog || {};
@@ -60,7 +46,7 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
   useBackHandler(showLocation, () => setShowLocation(false));
 
   useEffect(() => {
-    const id = window.setInterval(() => tick(t => t + 1), 1000);
+    const id = window.setInterval(() => tick(t => t + 1), 30000);
     return () => clearInterval(id);
   }, []);
 
@@ -75,7 +61,6 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
   const hijri = toHijri(viewDate);
   const streak = prayerStreak(m);
   const event = nextIslamicEvent();
-  const hadith = DAILY_HADITH[Math.floor(Date.now() / 86400000) % DAILY_HADITH.length];
 
   const patch = (p: Partial<MuslimState>) => {
     const muslim = { ...m, ...p };
@@ -117,31 +102,6 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
           <span style={{ color: MINT }}>📍</span>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{place}</span>
         </button>
-      </div>
-
-      {/* ── Next prayer hero ────────────────────────────────────────── */}
-      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, padding: '22px 20px 20px', marginBottom: 14,
-        background: 'linear-gradient(160deg, #1f3a66 0%, #183056 55%, #132644 100%)', border: '1px solid rgba(255,255,255,0.07)' }}>
-        <div aria-hidden style={{ position: 'absolute', top: -30, right: -20, width: 130, height: 130, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(255,226,120,0.95) 0%, rgba(255,214,90,0.35) 45%, transparent 70%)' }} />
-        <div style={{ fontSize: 13, fontWeight: 900, letterSpacing: 3, color: 'rgba(255,255,255,0.85)' }}>{A('الصلاة القادمة', 'NEXT PRAYER')}</div>
-        {next ? (
-          <>
-            <div style={{ fontSize: 36, fontWeight: 900, marginTop: 6 }}>{PRAYER_LABELS[next.key][lang]}</div>
-            <div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.05, marginTop: 4 }}>{fmt(next.at)}</div>
-            <div style={{ marginTop: 10, fontSize: 16, fontWeight: 800, letterSpacing: 1, color: GOLD }}>
-              {A('تبدأ خلال', 'STARTS IN')} <span dir="ltr">{fmtCountdown(next.at.getTime() - now.getTime())}</span>
-            </div>
-          </>
-        ) : (
-          <div style={{ fontSize: 15, marginTop: 10, color: 'rgba(255,255,255,0.7)' }}>
-            {A('حدد موقعك لعرض مواقيت الصلاة', 'Set your location to see prayer times')}
-          </div>
-        )}
-        <div style={{ marginTop: 14, textAlign: lang === 'ar' ? 'left' : 'right' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, color: 'rgba(255,255,255,0.5)' }}>{A('حديث اليوم', 'DAILY HADITH')}</div>
-          <div style={{ fontSize: 15, fontStyle: 'italic', color: GOLD, marginTop: 4 }}>{hadith[lang]}</div>
-        </div>
       </div>
 
       {/* ── Streak + next Islamic event ────────────────────────────── */}
@@ -188,15 +148,6 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
           <button aria-label={A('اليوم التالي', 'Next day')} onClick={() => setDayOffset(o => o + 1)}
             style={{ width: 36, height: 36, background: 'none', border: 'none', color: MINT, fontSize: 24, cursor: 'pointer' }}>›</button>
         </div>
-
-        {!day && (
-          <div style={{ padding: '16px 6px 18px', textAlign: 'center' }}>
-            <button onClick={() => setShowLocation(true)}
-              style={{ padding: '12px 20px', borderRadius: 14, background: MINT, color: '#06301a', fontWeight: 900, border: 'none', cursor: 'pointer' }}>
-              📍 {A('حدد موقعك', 'Set your location')}
-            </button>
-          </div>
-        )}
 
         {day && PRAYER_ORDER.map(k => {
           const upcoming = dayOffset === 0 && next?.key === k && todayYmd(next.at) === viewYmd;

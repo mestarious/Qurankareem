@@ -52,9 +52,6 @@ export const LocationGateView: React.FC<Props> = ({ state, onChangeState, lang, 
   const refreshLocation = async () => {
     setBusy(true); setErr(null);
     try {
-      if (Capacitor.isNativePlatform()) {
-        try { await Geolocation.requestPermissions({ permissions: ['location'] }); } catch { /* dialog may be unavailable */ }
-      }
       const c = await getCurrentCoords();
       const next = withNewCoords(m, c.lat, c.lng);
       onChangeState({ muslim: next });

@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { AppState } from '../types';
 import type { MuslimState } from '../types';
 import { Capacitor } from '@capacitor/core';
-import { Geolocation } from '@capacitor/geolocation';
 import { syncPrayerReminders, testAdhanNow, syncExtraPrayerAlarms } from './reminders';
 import { getPrayed, setPrayed, todayYmd } from './prayerLog';
 import { getCurrentCoords, LocationError } from './location';
@@ -89,9 +88,6 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
   const grantLocation = async (): Promise<boolean> => {
     setLocBusy(true);
     try {
-      if (Capacitor.isNativePlatform()) {
-        try { await Geolocation.requestPermissions({ permissions: ['location'] }); } catch { /* dialog may be unavailable */ }
-      }
       const c = await getCurrentCoords();
       const next = withNewCoords(state.muslim, c.lat, c.lng);
       onChangeState({ muslim: next });
