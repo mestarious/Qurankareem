@@ -26,9 +26,6 @@ const config: CapacitorConfig = {
       smallIcon: 'ic_stat_icon',
       iconColor: '#059B52',
     },
-    SystemBars: {
-      insetsHandling: 'native',
-    },
   },
   ios: {
     backgroundColor: '#059B52',
