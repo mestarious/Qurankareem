@@ -65,8 +65,8 @@ export const LocationGateView: React.FC<Props> = ({ state, onChangeState, lang, 
             : 'Location permission was denied. Enable it in Settings > Apps > Quran & Azan > Permissions, or enter coordinates manually.')
         : reason === 'unavailable'
         ? (lang === 'ar'
-            ? 'تأكد أن خدمة الموقع (GPS) مفعّلة في هاتفك ثم أعد المحاولة، أو أدخل الإحداثيات يدوياً.'
-            : 'Turn on device Location (GPS) and retry, or enter coordinates manually.')
+            ? 'تأكد أن خدمة الموقع (GPS) مفعّلة، ثم انتقل للخارج أو قرب نافذة وأعد المحاولة، أو أدخل الإحداثيات يدوياً.'
+            : 'Enable device Location (GPS) and step outdoors or near a window, then retry. Or enter coordinates manually.')
         : reason === 'timeout'
         ? (lang === 'ar'
             ? 'انتهت مهلة تحديد الموقع. انتقل إلى مكان مفتوح وأعد المحاولة، أو أدخل الإحداثيات يدوياً.'

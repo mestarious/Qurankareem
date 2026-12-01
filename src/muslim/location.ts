@@ -90,10 +90,9 @@ function watchOnce(timeoutMs: number, enableHighAccuracy: boolean): Promise<Coor
 export async function getCurrentCoords(): Promise<Coords> {
   const platform = Capacitor.getPlatform();
   const native = Capacitor.isNativePlatform();
-  let precise = false;
   if (native) {
     try {
-      precise = await requestLocationPermission();
+      await requestLocationPermission();
     } catch (error) {
       if (error instanceof LocationError) throw error;
       const details = error instanceof Error ? error.message : String(error);
@@ -104,41 +103,57 @@ export async function getCurrentCoords(): Promise<Coords> {
 
   const strategies: Array<{ name: string; fn: () => Promise<Coords> }> = [];
   if (platform === 'android') {
-    // Use the system location manager first. It works without Play Services.
+    // System LocationManager first — works without Play Services and returns
+    // cached last-known instantly, or waits up to 20 s for a fresh fix.
     strategies.push({ name: 'native-lm', fn: () => AppBlocker.getDeviceLocation() });
   }
-  // Android WebView can ask for precise permission again after an approximate
-  // grant, so only use its fallback when precise permission is already granted.
-  if (!native || (platform === 'android' && precise)) {
-    strategies.push(
-      { name: 'browser-net', fn: () => webGeo(false, 12000) },
-      { name: 'browser-gps', fn: () => webGeo(true, 20000) },
-    );
-  }
+  // Capacitor's FusedLocation — most reliable on Android when Play Services are
+  // available. Try low-accuracy first (fast network fix), then high-accuracy GPS.
   if (native) {
     strategies.push(
       { name: 'plugin-net', fn: () => getOnce({ enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }) },
-      { name: 'plugin-watch', fn: () => watchOnce(20000, precise) },
+    );
+  }
+  // WebView navigator.geolocation — different provider path than the plugin,
+  // succeeds on devices where FusedLocation is flaky (Transsion/Redmi etc.).
+  // Always try both regardless of whether permission is fine or coarse.
+  strategies.push(
+    { name: 'browser-net', fn: () => webGeo(false, 12000) },
+    { name: 'browser-gps', fn: () => webGeo(true, 20000) },
+  );
+  if (native) {
+    // watchPosition is far more reliable than a one-shot call: it resolves on
+    // the FIRST update from any provider. Two passes — 40 s and 50 s — give the
+    // GPS radio enough time for a cold-start fix on slow/mid-range devices.
+    strategies.push(
+      { name: 'plugin-watch', fn: () => watchOnce(40000, true) },
+      { name: 'plugin-watch-long', fn: () => watchOnce(50000, true) },
     );
   }
 
-  const log = [`native=${native}`];
+  const log = [`native=${native} platform=${platform}`];
   let lastMessage = '';
+  let lastCode: number | undefined;
   for (const strategy of strategies) {
     try {
-      return await strategy.fn();
+      const coords = await strategy.fn();
+      log.push(`${strategy.name}: OK`);
+      return coords;
     } catch (error: any) {
       lastMessage = String(error?.message || 'error');
-      log.push(`${strategy.name}: ${lastMessage.slice(0, 70)}`);
-      if (error?.code === 1 || /permission[ -].*denied|denied.*permission/i.test(lastMessage)) {
-        throw new LocationError('denied', 'Location permission was denied.', log.join('\n'));
+      lastCode = error?.code;
+      log.push(`${strategy.name}: ${lastCode != null ? `code${lastCode} ` : ''}${lastMessage.slice(0, 70)}`);
+      if (lastCode === 1 || /permission[ -].*denied|denied.*permission/i.test(lastMessage)) {
+        throw new LocationError('denied',
+          'Location permission was blocked by the system. Tap "App permission" and set Location to Allow.',
+          log.join('\n'));
       }
     }
   }
 
-  throw new LocationError(
-    /time/i.test(lastMessage) ? 'timeout' : 'unavailable',
-    'Could not get a location fix. Turn on device Location (GPS) and retry.',
-    log.join('\n'),
-  );
+  const reason = /time/i.test(lastMessage) ? 'timeout' : 'unavailable';
+  const hint = reason === 'timeout'
+    ? 'GPS timed out. Step outdoors or near a window and retry.'
+    : 'Could not get a location fix. Turn on device Location (GPS) — swipe down and enable the Location tile — then retry. If indoors, step near a window.';
+  throw new LocationError(reason, hint, log.join('\n'));
 }
