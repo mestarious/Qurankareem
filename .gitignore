@@ -4,7 +4,6 @@ dist-ssr
 *.local
 .DS_Store
 server.js
-server.cjs
 
 # Android build artifacts
 android/.gradle

@@ -27,12 +27,6 @@ const config: CapacitorConfig = {
       iconColor: '#059B52',
     },
   },
-  ios: {
-    backgroundColor: '#059B52',
-    // The app draws its own dark chrome edge-to-edge; never inset the WebView.
-    contentInset: 'never',
-    scheme: 'QuranAzan',
-  },
 };
 
 export default config;
