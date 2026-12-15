@@ -42,8 +42,9 @@ export interface AzanNativePlugin {
     vibration?: boolean;
     voiceMessage?: string;       // spoken by the native ring service (TTS)
   }): Promise<void>;
-  /** Adhan playback loudness (0–100), read by the native ring service. */
-  setAdhanVolume(opts: { percent: number }): Promise<void>;
+  /** Adhan playback loudness (0–100), read by the native ring service.
+   *  followSilent: skip the adhan while the phone is on silent / vibrate / DND. */
+  setAdhanVolume(opts: { percent: number; followSilent?: boolean }): Promise<void>;
   /** Native TextToSpeech — the WebView has NO speechSynthesis, use this instead. */
   speak(opts: { text: string }): Promise<void>;
   stopSpeak(): Promise<void>;

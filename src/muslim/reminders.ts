@@ -63,7 +63,37 @@ const CHECKIN_DELAY_MS = 45 * 60 * 1000;
 // commitment-alarm range [100000, 999999] (100000 + id%900000) and far below the
 // Date.now()-based wake-alarm ids, so it can't collide with either.
 export const AZAN_BASE: Record<string, number> = { fajr: 5100001, dhuhr: 5100002, asr: 5100003, maghrib: 5100004, isha: 5100005 };
-export const AZAN_ALL_IDS: number[] = REMINDER_PRAYERS.flatMap(k => [AZAN_BASE[k], AZAN_BASE[k] + 10]);
+// How many days ahead the native adhan/night alarms are booked. A week means the
+// adhan keeps playing even if the app isn't opened for days (each open re-books).
+export const ALARM_DAYS = 7;
+const DAY_OFFSETS = Array.from({ length: ALARM_DAYS }, (_, d) => d);
+// id = base + day*10 (day 0..6) -> 5100001..5100065, inside the 5100000-5110000 adhan band.
+export const AZAN_ALL_IDS: number[] = REMINDER_PRAYERS.flatMap(k => DAY_OFFSETS.map(d => AZAN_BASE[k] + d * 10));
+
+export interface AzanAlarm { id: number; atMs: number; prayer: string; sound: string }
+
+/** The adhan alarms to book from `now`: every enabled prayer for the next
+ *  ALARM_DAYS days that hasn't passed yet. Pure, so it can be tested. */
+export function azanAlarmPlan(m: MuslimState | undefined, now = Date.now()): AzanAlarm[] {
+  if (!m?.coords) return [];
+  const toneId = adhanToneOf(m);
+  if (toneId === 'silent') return [];
+  const VALID = new Set(['azan_makkah', 'azan_madinah', 'azan_aqsa', 'azan_egypt']);
+  const toneSound = VALID.has(toneId) ? toneId : 'azan_makkah';
+  const out: AzanAlarm[] = [];
+  for (const dayOffset of DAY_OFFSETS) {
+    const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
+    if (!day) continue;
+    for (const key of REMINDER_PRAYERS) {
+      // Only prayers whose reminder is on (default on unless explicitly false).
+      if (m.reminders && (m.reminders as Record<string, boolean | undefined>)[key] === false) continue;
+      const at = day.times[key];
+      if (at.getTime() <= now) continue; // already passed
+      out.push({ id: AZAN_BASE[key] + dayOffset * 10, atMs: at.getTime(), prayer: key, sound: key === 'fajr' ? 'azan_fajr' : toneSound });
+    }
+  }
+  return out;
+}
 
 /**
  * Schedule (or clear) a real lock-screen adhan alarm at each enabled prayer
@@ -83,42 +113,22 @@ export async function syncAzanAlarms(m: MuslimState | undefined, _lang: 'en' | '
   if (!m?.coords) return;
 
   // Driven by the prayer toggles + the chosen adhan tone (the same the sheet
-  // sets). 'silent' → no audible native adhan (a soundless tray notification is
-  // scheduled by syncPrayerReminders instead).
-  const toneId = adhanToneOf(m);
-  if (toneId === 'silent') return;
-
-  // Play the bundled web-asset recitation (public/sounds/azan_<x>.mp3). The
-  // native AlarmRingService checks public/sounds FIRST, so we ship ONE copy of
-  // each adhan (previously duplicated in res/raw, ~14 MB saved). Fajr uses its
-  // dedicated adhan.
-  const VALID = new Set(['azan_makkah', 'azan_madinah', 'azan_aqsa', 'azan_egypt']);
-  const toneSound = VALID.has(toneId) ? toneId : 'azan_makkah';
-  const now = Date.now();
-
-  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
-    const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
-    if (!day) continue;
-    for (const key of REMINDER_PRAYERS) {
-      // Only prayers whose reminder is on (default on unless explicitly false).
-      if (m.reminders && (m.reminders as Record<string, boolean | undefined>)[key] === false) continue;
-      const at = day.times[key];
-      if (at.getTime() <= now) continue; // already passed
-      const sound = key === 'fajr' ? 'azan_fajr' : toneSound;
-      try {
-        await AppBlocker.scheduleAlarm({
-          id: AZAN_BASE[key] + dayOffset * 10,
-          atMs: at.getTime(),
-          task: `${PRAYER_LABELS[key].en} Adhan`,
-          sound,
-          days: [],                      // one-shot; re-armed on next tab open / rollover
-          mission: 'dismiss_auto_dismiss',
-          missionAutoDismissSecs: 300,
-          snoozeEnabled: false,
-          vibration: true,
-        });
-      } catch { /* ignore individual failures */ }
-    }
+  // sets). 'silent' -> no audible native adhan (a soundless tray notification is
+  // scheduled by syncPrayerReminders instead). Fajr uses its dedicated adhan.
+  for (const a of azanAlarmPlan(m)) {
+    try {
+      await AppBlocker.scheduleAlarm({
+        id: a.id,
+        atMs: a.atMs,
+        task: `${PRAYER_LABELS[a.prayer as keyof typeof PRAYER_LABELS].en} Adhan`,
+        sound: a.sound,
+        days: [],                      // one-shot; the week is re-booked on every app open
+        mission: 'dismiss_auto_dismiss',
+        missionAutoDismissSecs: 300,
+        snoozeEnabled: false,
+        vibration: true,
+      });
+    } catch { /* ignore individual failures */ }
   }
 }
 
@@ -467,7 +477,7 @@ export async function syncQuranReminder(m: MuslimState | undefined): Promise<voi
 // wake alarms via the native engine. Times come from computeDay (suhoorEnds,
 // iftar, lastThird). Cleared + re-armed on every sync so toggles take effect.
 const EXTRA_BASE: Record<string, number> = { suhoor: 5200001, iftar: 5200002, tahajjud: 5200003 };
-export const EXTRA_ALL_IDS: number[] = Object.values(EXTRA_BASE).flatMap((id) => [id, id + 10]);
+export const EXTRA_ALL_IDS: number[] = Object.values(EXTRA_BASE).flatMap((id) => DAY_OFFSETS.map((d) => id + d * 10));
 export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   for (const id of EXTRA_ALL_IDS) { try { await AppBlocker.cancelAlarm({ id }); } catch { /* ignore */ } }
@@ -476,7 +486,7 @@ export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise
   const now = Date.now();
   const SND: Record<string, string> = { suhoor: 'awakening', iftar: 'uplifting', tahajjud: 'awakening' };
   const LABEL: Record<string, string> = { suhoor: 'Suhoor ends', iftar: 'Iftar time', tahajjud: 'Tahajjud' };
-  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+  for (const dayOffset of DAY_OFFSETS) {
     const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
     if (!day) continue;
     const times: Record<string, Date> = { suhoor: day.suhoorEnds, iftar: day.iftar, tahajjud: day.lastThird };

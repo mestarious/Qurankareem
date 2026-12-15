@@ -49,6 +49,25 @@ export function methodLabel(key?: string): string {
   return CALC_METHODS.find((m) => m.key === key)?.label ?? CALC_METHODS[0].label;
 }
 
+// Rough outline of Iraq as [lng, lat] points (good to ~20 km — enough to pick a
+// calculation method, not a border map).
+const IRAQ: [number, number][] = [
+  [42.4, 37.1], [44.3, 37.3], [44.8, 37.15], [45.4, 35.9], [46.1, 35.1], [45.7, 34.6],
+  [45.4, 33.9], [46.1, 33.0], [47.4, 32.4], [47.7, 31.4], [48.0, 30.5], [48.5, 29.95],
+  [48.0, 29.9], [46.55, 29.1], [44.7, 29.2], [42.0, 31.1], [39.0, 32.2], [39.3, 32.35],
+  [41.0, 34.4], [41.2, 34.8], [42.4, 37.1],
+];
+
+/** Ray-casting point-in-polygon test; poly is [lng, lat] points. */
+function inPolygon(lat: number, lng: number, poly: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
 /**
  * Pick the calculation method + Asr madhab that the local religious authority
  * uses, from the user's coordinates. adhan-js has no country database, so we
@@ -62,16 +81,31 @@ export function deriveRegionDefaults(lat: number, lng: number): { calcMethod: st
   const box = (la0: number, la1: number, ln0: number, ln1: number) =>
     lat >= la0 && lat <= la1 && lng >= ln0 && lng <= ln1;
 
-  // Gulf states first — each has its own official method.
-  if (box(22.5, 26.5, 51.0, 56.6)) return { calcMethod: 'Dubai',  madhab: 'shafi' };  // UAE
+  // Gulf states first — each has its own official method. Qatar's box sits
+  // inside the UAE box's longitudes, so it must be checked before the UAE.
   if (box(24.4, 26.3, 50.6, 51.7)) return { calcMethod: 'Qatar',  madhab: 'shafi' };  // Qatar
+  if (box(22.5, 26.5, 51.0, 56.6)) return { calcMethod: 'Dubai',  madhab: 'shafi' };  // UAE
   if (box(28.4, 30.2, 46.5, 48.5)) return { calcMethod: 'Kuwait', madhab: 'shafi' };  // Kuwait
+
+  // Iraq (outline, not a box): must come before the Arabian, Turkey and Iran
+  // boxes, which all overlap it. Muslim World League, the neutral default.
+  if (inPolygon(lat, lng, IRAQ)) return { calcMethod: 'MuslimWorldLeague', madhab: 'shafi' };
 
   // Arabian Peninsula core (Saudi Arabia, Yemen, Oman, Bahrain) → Umm al-Qura.
   if (box(12.0, 32.5, 34.5, 60.0)) return { calcMethod: 'UmmAlQura', madhab: 'shafi' };
 
-  // Turkey (Diyanet).
-  if (box(35.8, 42.2, 25.5, 44.9)) return { calcMethod: 'Turkey', madhab: 'hanafi' };
+  // Turkey (Diyanet). Leave out the Caucasus to the north-east (Georgia) and
+  // northern Syria below Turkey's southern border.
+  if (box(35.8, 42.2, 25.5, 44.9) && !(lat > 41.3 && lng > 41.5) && !(lat < 36.9 && lng > 36.6)) {
+    return { calcMethod: 'Turkey', madhab: 'hanafi' };
+  }
+
+  // Afghanistan → University of Karachi, Hanafi Asr. Checked before the Iran
+  // box, which reaches into western Afghanistan (Herat). The corner cut keeps
+  // Iran's Sistan (Zabol, Zahedan) with Iran.
+  if (box(29.3, 38.5, 60.9, 75.0) && !(lat < 31.6 && lng < 61.75)) {
+    return { calcMethod: 'Karachi', madhab: 'hanafi' };
+  }
 
   // Iran (Tehran / Leva Institute).
   if (box(25.0, 39.8, 44.0, 63.4)) return { calcMethod: 'Tehran', madhab: 'shafi' };

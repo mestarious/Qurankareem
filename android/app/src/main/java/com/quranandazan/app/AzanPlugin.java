@@ -288,8 +288,13 @@ public class AzanPlugin extends Plugin {
         if (pct < 0) pct = 0;
         if (pct > 100) pct = 100;
         try {
-            getContext().getSharedPreferences("AlarmData", Context.MODE_PRIVATE)
-                .edit().putInt("adhan_volume_pct", pct).apply();
+            android.content.SharedPreferences.Editor ed = getContext()
+                .getSharedPreferences("AlarmData", Context.MODE_PRIVATE).edit()
+                .putInt("adhan_volume_pct", pct);
+            // Optional: skip the adhan while the phone is on silent / vibrate / DND.
+            Boolean follow = call.getBoolean("followSilent");
+            if (follow != null) ed.putBoolean("adhan_follow_silent", follow);
+            ed.apply();
         } catch (Exception ignored) {}
         call.resolve();
     }
@@ -374,18 +379,11 @@ public class AzanPlugin extends Plugin {
             }
             ed.putString("alarm_days_"   + id, daysCsv.toString());
             ed.putString("alarm_mission_" + id, call.getString("mission", "dismiss_no_mission"));
-            ed.putString("alarm_mdiff_"  + id, call.getString("missionDifficulty", "medium"));
-            ed.putInt("alarm_mmath_"     + id, call.getInt("missionMathCount", 3));
-            ed.putInt("alarm_mtap_"      + id, call.getInt("missionTapCount", 20));
-            ed.putInt("alarm_mshake_"    + id, call.getInt("missionShakeCount", 30));
-            ed.putString("alarm_mtype_"  + id, call.getString("missionTypingCategory", "affirmation"));
             ed.putInt("alarm_mauto_"     + id, call.getInt("missionAutoDismissSecs", 0));
             ed.putBoolean("alarm_snz_en_" + id, Boolean.TRUE.equals(call.getBoolean("snoozeEnabled", true)));
             ed.putInt("alarm_snz_dur_"   + id, call.getInt("snoozeDurationMins", 5));
             ed.putInt("alarm_snz_lim_"   + id, call.getInt("snoozeLimit", 0));
             ed.putBoolean("alarm_vibrate_" + id, Boolean.TRUE.equals(call.getBoolean("vibration", true)));
-            ed.putInt("alarm_mwalk_"     + id, call.getInt("missionWalkingSteps", 100));
-            ed.putInt("alarm_mtasbih_"   + id, call.getInt("missionTasbihCount", 3));
             ed.putInt("alarm_snz_count_" + id, 0);   // reset snooze counter on a fresh schedule
             // Voice alarm: only overwrite when the caller provides the option, so
             // native re-arms/snoozes (which don't pass it) keep the saved message.
@@ -461,6 +459,8 @@ public class AzanPlugin extends Plugin {
             // §2g: wipe all alarm_* keys for this id so BootReceiver cannot re-arm it
             SharedPreferences prefs = getContext().getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = prefs.edit();
+            // The old mission keys (mdiff, mmath, …) are no longer written but are
+            // still wiped here so alarms saved by older versions are cleaned up.
             String[] cancelSuffixes = {"alarm_time_","alarm_rtime_","alarm_days_","alarm_timestr_","alarm_commitment_","alarm_task_",
                 "alarm_sound_","alarm_mission_","alarm_mdiff_","alarm_mmath_","alarm_mtap_",
                 "alarm_mshake_","alarm_mtype_","alarm_mauto_","alarm_snz_en_","alarm_snz_dur_",
