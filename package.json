@@ -43,5 +43,8 @@
     "typescript": "~5.8.2",
     "vite": "^6.2.3"
   },
-  "description": "Quran & Azan — Holy Quran reader and prayer times with adhan"
+  "description": "Quran & Azan — Holy Quran reader and prayer times with adhan",
+  "overrides": {
+    "tar": "^8.0.2"
+  }
 }

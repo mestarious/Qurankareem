@@ -31,3 +31,6 @@ ios/App/App/public
 ios/App/Pods
 ios/App/build
 DerivedData
+
+# Local release-signing passwords (see android/app/build.gradle)
+keystore.properties
