@@ -63,7 +63,17 @@ const CHECKIN_DELAY_MS = 45 * 60 * 1000;
 // commitment-alarm range [100000, 999999] (100000 + id%900000) and far below the
 // Date.now()-based wake-alarm ids, so it can't collide with either.
 export const AZAN_BASE: Record<string, number> = { fajr: 5100001, dhuhr: 5100002, asr: 5100003, maghrib: 5100004, isha: 5100005 };
-export const AZAN_ALL_IDS: number[] = REMINDER_PRAYERS.flatMap(k => [AZAN_BASE[k], AZAN_BASE[k] + 10]);
+// Days of adhan alarms armed ahead. These are one-shot native alarms (days: [],
+// no repeat interval), so AlarmReceiver never re-arms them — only a JS re-sync
+// does. With a 2-day window the adhan went SILENT once the app wasn't opened for
+// two days. 7 matches the window pushPrayerScheduleToNotification already writes.
+const AZAN_DAYS_AHEAD = 7;
+// id = AZAN_BASE[key] + dayOffset * 10 → fajr spans 5100001..5100061, isha
+// 5100005..5100065; bases differ by 1 and offsets step by 10, so none collide,
+// and all stay inside the 51000xx adhan band AlarmRingService checks.
+export const AZAN_ALL_IDS: number[] = REMINDER_PRAYERS.flatMap(
+  k => Array.from({ length: AZAN_DAYS_AHEAD }, (_, d) => AZAN_BASE[k] + d * 10),
+);
 
 /**
  * Schedule (or clear) a real lock-screen adhan alarm at each enabled prayer
@@ -96,12 +106,11 @@ export async function syncAzanAlarms(m: MuslimState | undefined, _lang: 'en' | '
   const toneSound = VALID.has(toneId) ? toneId : 'azan_makkah';
   const now = Date.now();
 
-  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+  for (let dayOffset = 0; dayOffset < AZAN_DAYS_AHEAD; dayOffset++) {
     const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
     if (!day) continue;
     for (const key of REMINDER_PRAYERS) {
-      // Only prayers whose reminder is on (default on unless explicitly false).
-      if (m.reminders && (m.reminders as Record<string, boolean | undefined>)[key] === false) continue;
+      if (!prayerReminderOn(m, key)) continue;
       const at = day.times[key];
       if (at.getTime() <= now) continue; // already passed
       const sound = key === 'fajr' ? 'azan_fajr' : toneSound;
@@ -161,6 +170,20 @@ const ADHAN_SOUND: Record<string, string> = {
 };
 const CH_VER = 'v4';
 const CH_PREFIX = `m360_adhan_${CH_VER}_`;
+
+/**
+ * Is this prayer's adhan/reminder on? The single source of truth for both the
+ * scheduler and the settings UI — they drifted before (UI required === true and
+ * showed every toggle OFF on a fresh install while the adhan was being armed).
+ * `reminders` wins; `azanAlarm.prayers` is the fallback for older saved state.
+ * Anything not explicitly false is ON.
+ */
+export function prayerReminderOn(m: MuslimState | undefined, key: string): boolean {
+  const r = (m?.reminders as Record<string, boolean | undefined> | undefined)?.[key];
+  if (r !== undefined) return r !== false;
+  const legacy = ((m as any)?.azanAlarm?.prayers as Record<string, boolean | undefined> | undefined)?.[key];
+  return legacy !== false;
+}
 
 /** Default adhan tone when none saved. */
 export function adhanToneOf(m: MuslimState | undefined): string {
@@ -316,8 +339,7 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
     if (!day) continue;
     const ymd = todayYmd(dayDate); // day the check-in should log against
     for (const key of REMINDER_PRAYERS) {
-      const enabled = !(m.reminders && m.reminders[key] === false);
-      if (!enabled) continue;
+      if (!prayerReminderOn(m, key)) continue;
       const at = day.times[key];
       const isFajr = key === 'fajr';
 
@@ -401,7 +423,7 @@ export async function syncCheckIns(m: MuslimState | undefined, lang: 'en' | 'ar'
     if (!day) continue;
     const ymd = todayYmd(dayDate);
     for (const key of REMINDER_PRAYERS) {
-      if (m.reminders && m.reminders[key] === false) continue;
+      if (!prayerReminderOn(m, key)) continue;
       const k = key as 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
       if (m.salahLog?.[ymd]?.[k] || m.salahMissed?.[ymd]?.[k]) continue;
       const at = day.times[key].getTime() + CHECKIN_DELAY_MS;

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { AppState } from '../types';
 import type { MuslimState } from '../types';
 import { Capacitor } from '@capacitor/core';
-import { syncPrayerReminders, testAdhanNow, syncExtraPrayerAlarms } from './reminders';
+import { syncPrayerReminders, testAdhanNow, syncExtraPrayerAlarms, prayerReminderOn } from './reminders';
 import { getPrayed, setPrayed, todayYmd } from './prayerLog';
 import { getCurrentCoords, LocationError } from './location';
 import AppBlocker from '../plugins/AzanNative';
@@ -167,10 +167,9 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
           const isReminder = (REMINDER_PRAYERS as readonly string[]).includes(key);
           const isChecked = checkedPrayers.has(key);
           const canCheck = key !== 'sunrise';
-          const azan = state.muslim?.azanAlarm;
-          // Bell is active if the onboarding reminder is ON, or the azan alarm is enabled for this prayer.
-          const prayerOn = (state.muslim?.reminders as any)?.[key] === true
-            || (azan?.enabled && (azan.prayers as any)?.[key] !== false);
+          // Same source of truth as the scheduler, so the bell can't say 🔕 while
+          // the adhan is armed (only rendered for REMINDER_PRAYERS, not sunrise).
+          const prayerOn = prayerReminderOn(state.muslim, key);
           return (
             <div key={key} ref={(el) => { cardRefs.current[key] = el; }} style={{
               flex: '0 0 auto', width: 78, borderRadius: 18, padding: '12px 6px 10px',
@@ -345,11 +344,7 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
     ...((azan as any).vibrate !== undefined ? { vibrate: (azan as any).vibrate } : {}),
   });
 
-  // Whether a given prayer's notification is ON (reminders is the source of truth,
-  // azanAlarm.prayers kept as a fallback for older saved state).
-  const prayerOn = (key: PrayerKey) =>
-    (muslim?.reminders as any)?.[key] === true
-    || (azan.enabled && (azan.prayers as any)?.[key] !== false);
+  const prayerOn = (key: PrayerKey) => prayerReminderOn(muslim, key);
 
   // Toggle one prayer's notification on/off, then reschedule so it takes effect.
   const setPrayerOn = (key: PrayerKey, on: boolean) => {

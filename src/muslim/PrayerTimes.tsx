@@ -7,7 +7,7 @@ import {
   CALC_METHODS, fmtTime, fmtCountdown, withNewCoords, type PrayerKey,
 } from './prayer';
 import { getCurrentCoords, LocationError } from './location';
-import { syncPrayerReminders } from './reminders';
+import { syncPrayerReminders, prayerReminderOn } from './reminders';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import AppBlocker from '../plugins/AzanNative';
@@ -160,7 +160,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
     [m.coords, m.calcMethod, m.madhab, JSON.stringify(m.reminders), JSON.stringify(m.azanAlarm)]);
 
   const toggleReminder = (k: PrayerKey) =>
-    patch({ reminders: { ...(m.reminders || {}), [k]: !(m.reminders?.[k] ?? true) } });
+    patch({ reminders: { ...(m.reminders || {}), [k]: !prayerReminderOn(m, k) } });
 
   // No location yet → there's nothing to show here. Location is set from the
   // Home tab's GPS button, so bounce straight there instead of showing a gate.
@@ -227,8 +227,8 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {k !== 'sunrise' && (
                   <button onClick={() => toggleReminder(k)} title={lang === 'ar' ? 'تذكير' : 'reminder'}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, opacity: (m.reminders?.[k] ?? true) ? 1 : .3 }}>
-                    <Icon name="bell" sz={16} col={(m.reminders?.[k] ?? true) ? GREEN : 'rgba(255,255,255,.5)'} />
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, opacity: prayerReminderOn(m, k) ? 1 : .3 }}>
+                    <Icon name="bell" sz={16} col={prayerReminderOn(m, k) ? GREEN : 'rgba(255,255,255,.5)'} />
                   </button>
                 )}
                 {k === 'sunrise' && <span style={{ width: 20 }} />}
@@ -413,9 +413,15 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                     {REMINDER_PRAYERS.map((k) => {
-                      const on = ((azan.prayers as Record<string, boolean> | undefined)?.[k] ?? true);
+                      const on = prayerReminderOn(m, k);
+                      // Must write `reminders` — the field the scheduler reads.
+                      // Writing only azanAlarm.prayers left this toggle inert.
+                      const toggle = () => {
+                        patch({ reminders: { ...(m.reminders || {}), [k]: !on } });
+                        patchAzan({ prayers: { ...((azan.prayers as Record<string, boolean>) || {}), [k]: !on } });
+                      };
                       return (
-                        <button key={k} onClick={() => patchAzan({ prayers: { ...((azan.prayers as Record<string, boolean>) || {}), [k]: !on } })}
+                        <button key={k} onClick={toggle}
                           style={{ padding: '7px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer',
                             border: '1px solid ' + (on ? GREEN : 'rgba(255,255,255,.12)'),
                             background: on ? 'rgba(5,155,82,.18)' : 'transparent',
