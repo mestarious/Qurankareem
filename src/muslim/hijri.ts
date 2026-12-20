@@ -40,7 +40,8 @@ export function hijriMonthLabel(month: number, lang: 'en' | 'ar' = 'en'): string
 }
 
 export function fmtHijri(h: HijriDate, lang: 'en' | 'ar' = 'en'): string {
-  return `${h.day} ${hijriMonthLabel(h.month, lang)} ${h.year} AH`;
+  // "AH" (Anno Hegirae) is a Latin abbreviation; Arabic marks the year with هـ.
+  return `${h.day} ${hijriMonthLabel(h.month, lang)} ${h.year} ${lang === 'ar' ? 'هـ' : 'AH'}`;
 }
 
 /** True when the Gregorian date is a Sunnah-recommended fasting day. */

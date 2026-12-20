@@ -58,6 +58,14 @@ const paths: Record<string, React.ReactNode> = {
   'book':           (<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></>),
   'beads':          (<><circle cx="6" cy="7" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="19" cy="13" r="2.2"/><circle cx="12" cy="16" r="2.2"/><circle cx="5" cy="13" r="2.2"/></>),
   'mosque':         (<><path d="M3 21V11l9-6 9 6v10"/><path d="M12 5c0-1.5 2-2.5 2-2.5"/><path d="M9 21v-4a3 3 0 0 1 6 0v4"/><line x1="3" y1="21" x2="21" y2="21"/></>),
+  'sun':            (<><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.9" y1="4.9" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.1" y2="19.1"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.3" y1="17.7" x2="4.9" y2="19.1"/><line x1="19.1" y1="4.9" x2="17.7" y2="6.3"/></>),
+  // Sun on the horizon, rays up → dawn (Fajr/Sunrise).
+  'sunrise':        (<><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.2" y1="10.2" x2="5.6" y2="11.6"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.4" y1="11.6" x2="19.8" y2="10.2"/><line x1="2" y1="22" x2="22" y2="22"/><polyline points="9,5 12,2 15,5"/></>),
+  // Same horizon, arrow down → dusk (Maghrib).
+  'sunset':         (<><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.2" y1="10.2" x2="5.6" y2="11.6"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.4" y1="11.6" x2="19.8" y2="10.2"/><line x1="2" y1="22" x2="22" y2="22"/><polyline points="9,6 12,9 15,6"/></>),
+  // Sun behind cloud → afternoon (Asr).
+  'sun-cloud':      (<><circle cx="8" cy="8" r="3"/><line x1="8" y1="1" x2="8" y2="2.5"/><line x1="3.2" y1="3.2" x2="4.3" y2="4.3"/><line x1="1" y1="8" x2="2.5" y2="8"/><line x1="12.8" y1="3.2" x2="11.7" y2="4.3"/><path d="M18 20h-7a4 4 0 0 1 0-8 5 5 0 0 1 9.5 1.5A3.2 3.2 0 0 1 18 20z"/></>),
+  'bell-off':       (<><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.9 17.9 0 0 1 18 8"/><path d="M6.26 6.26A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="2" y1="2" x2="22" y2="22"/></>),
 };
 
 interface IconProps {

@@ -28,6 +28,9 @@ function pendingCheckIns(state: AppState, now: Date): Pending[] {
   const missed = m.salahMissed || {};
   const later: Record<string, number> = m.salahAskLater || {};
   const out: Pending[] = [];
+  // Never interrogate a new user about prayers that passed before they set up
+  // the app — on a fresh install that fired three modals back to back.
+  const setUpAt = Number(m.coords?.ts) || 0;
   // With the prayer lock on, the question is the key to unlocking — ask from the adhan.
   const lock = activeLockWindow(m, now);
   const consider = (date: Date, keys: readonly FardPrayer[]) => {
@@ -38,6 +41,7 @@ function pendingCheckIns(state: AppState, now: Date): Pending[] {
       const at = day.times[k];
       const locked = lock?.ymd === ymd && lock.prayer === k;
       if (!locked && at.getTime() + CHECKIN_DELAY_MS > now.getTime()) continue;
+      if (at.getTime() < setUpAt) continue; // predates this install
       if (log[ymd]?.[k] || missed[ymd]?.[k]) continue;
       if ((later[`${ymd}:${k}`] || 0) > now.getTime()) continue;
       out.push({ ymd, prayer: k, at });
