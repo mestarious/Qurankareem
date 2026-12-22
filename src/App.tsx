@@ -17,6 +17,7 @@ import { usePrayerTracking } from './hooks/usePrayerTracking';
 import { useQuranLog } from './hooks/useQuranLog';
 import { useBackHandler } from './hooks/useBackHandler';
 import { runBackHandlers } from './utils/backStack';
+import { safePad } from './utils/safeArea';
 
 const QuranTab = lazy(() => import('./components/QuranTab').then(m => ({ default: m.QuranTab })));
 const Qibla = lazy(() => import('./muslim/Qibla').then(m => ({ default: m.Qibla })));
@@ -178,7 +179,7 @@ export default function App() {
   if (!state.languageSelected) {
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 p-8 text-white on-solid"
-        style={{ background: 'linear-gradient(155deg, rgb(var(--acc)), rgb(var(--acc-d)))' }}>
+        style={{ padding: safePad(32), background: 'linear-gradient(155deg, rgb(var(--acc)), rgb(var(--acc-d)))' }}>
         <div style={{ fontSize: 56 }}>📖</div>
         <div className="text-3xl font-black">Quran &amp; Azan</div>
         <div className="text-2xl font-black" dir="rtl">القرآن والأذان</div>

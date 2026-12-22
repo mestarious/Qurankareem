@@ -420,25 +420,30 @@ html, body, #root {
 /* Quran reader — Uthmani typeface (Amiri Quran, self-hosted, works offline). */
 .quran-ar { font-family: 'Amiri Quran', 'Scheherazade New', serif; }
 
-/* ── Fill phones AND tablets edge-to-edge; show the decorative centered "phone
-   frame" only on true desktop monitors (≥1200px). Portrait-locked tablets are
-   < 1200px, so they fill the screen (fixes the tablet "small box + black bars"
-   review). ── */
-/* ── Edge-to-edge safe-area insets (Android 15 / SDK 35+) ──────────────────
-   The WebView draws under the system bars, so pad the whole app shell by the
-   bar sizes to keep content clear of the status bar (top), the gesture/nav bar
-   (bottom) and any landscape notch (sides). env() is 0px on older WebViews that
-   inset the WebView themselves and on desktop, so this is a no-op there. Fixed
-   full-screen overlays escape this and handle their own insets. */
+/* ── Edge-to-edge safe-area insets ──────────────────────────────────────────
+   The WebView draws under the system bars, so pad the app shell by the bar and
+   notch sizes. Capacitor's SystemBars plugin injects --safe-area-inset-* (right
+   on every WebView, and 0 while the keyboard covers the nav bar); env() is the
+   fallback for the web build. Use --sa-t/r/b/l everywhere instead of env(). */
+:root {
+  --sa-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sa-r: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sa-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sa-l: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
 .m360-shell {
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
 }
+/* Tablets / landscape: keep content in a centred, readable column while the
+   background still fills the screen. Padding (not max-width) keeps the whole
+   width scrollable and leaves fixed overlays untouched. */
+.m360-shell > main { padding-inline: max(0px, calc((100% - 820px) / 2)); }
+.m360-shell > nav { left: max(12px, calc((100% - 560px) / 2)); right: max(12px, calc((100% - 560px) / 2)); }
 
-@media (min-width: 1200px) and (orientation: landscape) {
+/* Decorative phone frame only on real desktop monitors (mouse + wide), never
+   on a tablet held in landscape. */
+@media (min-width: 1200px) and (orientation: landscape) and (hover: hover) and (pointer: fine) {
   .m360-shell {
     width: 500px; max-width: 500px;
     height: 840px; max-height: calc(100vh - 32px);
@@ -447,7 +452,7 @@ html, body, #root {
   }
 }
 /* Larger base type on big screens (tablets) so content isn't tiny. */
-@media (min-width: 700px) and (max-width: 1199px) {
+@media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
   html, body, #root { font-size: 20px; }
 }
 

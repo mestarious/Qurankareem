@@ -5,6 +5,7 @@ import type { AppState } from '../types';
 import { arHelper, numHelper, type LangCode } from '../i18n';
 import { computeDay, fmtTime, PRAYER_LABELS } from './prayer';
 import { FARD_PRAYERS, type FardPrayer, type PrayerHow, setPrayerHow, setPrayerStatus, todayYmd } from './prayerLog';
+import { safePad } from '../utils/safeArea';
 // No prayer-time app lock in Quran & Azan.
 const activeLockWindow = (_m: unknown, _now?: Date): { ymd: string; prayer: string } | null => null;
 
@@ -120,7 +121,7 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
   if (readFor && !howFor) {
     const rl = PRAYER_LABELS[readFor];
     return createPortal(
-      <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true"
+      <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true" style={{ padding: safePad(16) }}
         dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <div className="w-full max-w-sm bg-[rgb(var(--panel))] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-3 text-center">
           <div className="text-4xl">📖</div>
@@ -145,7 +146,7 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
       { how: 'late',   icon: '🐢', ar: 'متأخراً', en: 'Late', color: 'gold' },
     ];
     return createPortal(
-      <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true"
+      <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true" style={{ padding: safePad(16) }}
         dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <div className="w-full max-w-sm bg-[rgb(var(--panel))] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-3 shadow-[0_-20px_60px_rgba(0,0,0,0.9)]">
           <div className="text-center mb-1">
@@ -178,7 +179,7 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
 
   // Portal to <body>: inside <main> the bottom tab bar would paint over the buttons.
   return createPortal(
-    <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true"
+    <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true" style={{ padding: safePad(16) }}
       dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <div className="w-full max-w-sm bg-[rgb(var(--panel))] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-4 shadow-[0_-20px_60px_rgba(0,0,0,0.9)]">
         <div className="text-center">

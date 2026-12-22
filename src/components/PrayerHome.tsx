@@ -254,9 +254,10 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
 
       {showLocation && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setShowLocation(false); }}
-          style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column' }}>
+          style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column',
+            paddingTop: 'var(--sa-t)', paddingLeft: 'var(--sa-l)', paddingRight: 'var(--sa-r)' }}>
           <div style={{ marginTop: 'auto', maxHeight: '90%', overflowY: 'auto', background: BG, borderRadius: '24px 24px 0 0',
-            paddingBottom: '16px' }}>
+            width: '100%', maxWidth: 640, marginInline: 'auto', paddingBottom: 'calc(16px + var(--sa-b))' }}>
             <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 12 }}>
               <button onClick={() => setShowLocation(false)} aria-label={A('إغلاق', 'Close')}
                 style={{ width: 34, height: 34, borderRadius: 10, background: 'rgba(var(--fg),0.08)', border: 'none', color: 'rgb(var(--fg))', cursor: 'pointer' }}>✕</button>

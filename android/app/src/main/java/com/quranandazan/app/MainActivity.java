@@ -30,6 +30,12 @@ public class MainActivity extends BridgeActivity {
             }
         } else {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+            if (Build.VERSION.SDK_INT >= 28) {
+                // Draw into a landscape notch too (35+ does this by default); the
+                // web layer pads by the cutout via the safe-area vars.
+                getWindow().getAttributes().layoutInDisplayCutoutMode =
+                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            }
             androidx.core.view.WindowInsetsControllerCompat bars =
                 androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
             bars.setAppearanceLightStatusBars(false);

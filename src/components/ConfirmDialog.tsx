@@ -1,5 +1,6 @@
 import React from 'react';
 import { uiLang } from '../i18n';
+import { safePad } from '../utils/safeArea';
 
 interface Props {
   title:        string;
@@ -20,7 +21,7 @@ export const ConfirmDialog: React.FC<Props> = ({
   title, message, confirmLabel = uiLang() === 'ar' ? 'حذف' : 'Delete', cancelLabel = uiLang() === 'ar' ? 'إلغاء' : 'Cancel', danger = true, onConfirm, onCancel,
 }) => (
   <div className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-6"
-    onClick={onCancel}>
+    style={{ padding: safePad(24) }} onClick={onCancel}>
     <div onClick={e => e.stopPropagation()}
       className="w-full max-w-[300px] rounded-3xl p-5 flex flex-col items-center text-center gap-3.5 bg-[#0d0d0d] border border-white/10">
       <div className="w-12 h-12 rounded-full flex items-center justify-center text-lg"
