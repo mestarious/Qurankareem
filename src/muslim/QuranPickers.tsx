@@ -8,8 +8,8 @@ import {
   audioAllKey, tafAllKey, tafKey, isNetErr, type Reciter,
 } from './quranShared';
 
-const GREEN = '#059B52';
-const GOLD = '#FAC775';
+const GREEN = 'rgb(var(--acc))';
+const GOLD = 'rgb(var(--gold))';
 
 const AVATAR_COLORS = ['#059B52', '#1D9E75', '#8B5CF6', '#F59E0B', '#0EA5E9', '#EC4899', '#EF4444', '#14B8A6'];
 function reciterInitials(name: string): string {
@@ -43,24 +43,24 @@ const pct = (d: Progress) => Math.round((d.done / Math.max(1, d.total)) * 100);
 const Shell: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }> = ({ title, onClose, children, footer }) => (
   <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column',
     justifyContent: 'center', padding: 14, fontFamily: "'Space Grotesk Variable', system-ui, sans-serif" }}>
-    <div onClick={(e) => e.stopPropagation()} style={{ background: '#111', borderRadius: 20, maxHeight: '86vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', padding: '14px 16px 12px', borderBottom: '1px solid rgba(255,255,255,.08)', flexShrink: 0 }}>
-        <span style={{ color: '#fff', fontWeight: 900, fontSize: 16, flex: 1 }}>{title}</span>
-        <button onClick={onClose} aria-label="close" style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.12)',
-          borderRadius: 10, width: 30, height: 30, cursor: 'pointer', color: 'rgba(255,255,255,.6)', fontSize: 15 }}>✕</button>
+    <div onClick={(e) => e.stopPropagation()} style={{ background: 'rgb(var(--panel))', borderRadius: 20, maxHeight: '86vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '14px 16px 12px', borderBottom: '1px solid rgba(var(--fg),.08)', flexShrink: 0 }}>
+        <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 16, flex: 1 }}>{title}</span>
+        <button onClick={onClose} aria-label="close" style={{ background: 'rgba(var(--fg),.08)', border: '1px solid rgba(var(--fg),.12)',
+          borderRadius: 10, width: 30, height: 30, cursor: 'pointer', color: 'rgba(var(--fg),.6)', fontSize: 15 }}>✕</button>
       </div>
       {children}
-      <div style={{ padding: '10px 12px 12px', borderTop: '1px solid rgba(255,255,255,.08)', flexShrink: 0 }}>{footer}</div>
+      <div style={{ padding: '10px 12px 12px', borderTop: '1px solid rgba(var(--fg),.08)', flexShrink: 0 }}>{footer}</div>
     </div>
   </div>
 );
 
 const colHead: React.CSSProperties = { fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.05em',
-  color: 'rgba(255,255,255,.4)', padding: '2px 2px 8px', textAlign: 'center' };
-const saveBtn = (saved: boolean): React.CSSProperties => ({ width: '100%', padding: '9px 10px', cursor: 'pointer', color: '#fff', fontSize: 12.5, fontWeight: 800,
-  borderRadius: 12, border: `1px solid ${saved ? GREEN : 'rgba(255,255,255,.18)'}`, background: saved ? 'rgba(5,155,82,.35)' : 'rgba(255,255,255,.06)',
+  color: 'rgba(var(--fg),0.6)', padding: '2px 2px 8px', textAlign: 'center' };
+const saveBtn = (saved: boolean): React.CSSProperties => ({ width: '100%', padding: '9px 10px', cursor: 'pointer', color: 'rgb(var(--fg))', fontSize: 12.5, fontWeight: 800,
+  borderRadius: 12, border: `1px solid ${saved ? GREEN : 'rgba(var(--fg),.18)'}`, background: saved ? 'rgba(var(--acc),.35)' : 'rgba(var(--fg),.06)',
   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
-const note: React.CSSProperties = { fontSize: 12, marginTop: 6, color: 'rgba(255,255,255,.55)' };
+const note: React.CSSProperties = { fontSize: 12, marginTop: 6, color: 'rgba(var(--fg),0.6)' };
 
 export const ReciterPicker: React.FC<{
   lang: 'en' | 'ar'; reciterId: string; onPick: (id: string) => void; onClose: () => void;
@@ -127,7 +127,7 @@ export const ReciterPicker: React.FC<{
             : `⬇ ${A('حفظ تلاوة', 'Save')} ${current.name} ${A('دون اتصال', 'for offline')}`}
         </button>
         {dl && <div style={note}>{A('أبقِ هذه النافذة مفتوحة أثناء التحميل · اضغط ⏹ للإيقاف', 'Keep this window open while it downloads · tap ⏹ to stop')}</div>}
-        {err && !dl && <div style={{ ...note, color: '#f87171', fontWeight: 700 }}>{err}</div>}
+        {err && !dl && <div style={{ ...note, color: 'rgb(var(--bad))', fontWeight: 700 }}>{err}</div>}
       </>
     }>
       <div style={{ overflowY: 'auto', minHeight: 0, padding: '12px 10px' }}>
@@ -141,15 +141,15 @@ export const ReciterPicker: React.FC<{
                   return (
                     <button key={r.id} onClick={() => onPick(r.id)}
                       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: '100%', cursor: 'pointer',
-                        background: on ? `${GREEN}22` : 'rgba(255,255,255,.03)', border: `1px solid ${on ? GREEN : 'rgba(255,255,255,.07)'}`,
+                        background: on ? `rgba(var(--acc),0.13)` : 'rgb(var(--card))', border: `1px solid ${on ? GREEN : 'rgba(var(--fg),.07)'}`,
                         borderRadius: 14, padding: '10px 6px' }}>
                       <div style={{ position: 'relative' }}>
                         <ReciterAvatar reciter={r} size={40} />
                         {on && <span style={{ position: 'absolute', bottom: -2, right: -2, width: 18, height: 18, borderRadius: '50%', background: GREEN,
-                          border: '2px solid #111', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 900 }}>✓</span>}
+                          border: '2px solid rgb(var(--panel))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(var(--fg))', fontSize: 12, fontWeight: 900 }}>✓</span>}
                       </div>
-                      <div style={{ color: '#fff', fontWeight: 700, fontSize: 12.5, textAlign: 'center', lineHeight: 1.3 }}>{r.name}</div>
-                      <div style={{ color: 'rgba(255,255,255,.45)', fontSize: 12, textAlign: 'center' }}>
+                      <div style={{ color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 12.5, textAlign: 'center', lineHeight: 1.3 }}>{r.name}</div>
+                      <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, textAlign: 'center' }}>
                         {r.mode === 'ayah' ? A('آية بآية', 'Verse by verse') : A('السورة كاملة', 'Full surah')}
                       </div>
                     </button>
@@ -232,7 +232,7 @@ export const TafsirPicker: React.FC<{
               : `⬇ ${A('حفظ', 'Save')} ${current.name} ${A('دون اتصال', 'for offline')}`}
           </button>
           {dl && <div style={note}>{A('أبقِ هذه النافذة مفتوحة أثناء التحميل · اضغط ⏹ للإيقاف', 'Keep this window open while it downloads · tap ⏹ to stop')}</div>}
-          {err && !dl && <div style={{ ...note, color: '#f87171', fontWeight: 700 }}>{err}</div>}
+          {err && !dl && <div style={{ ...note, color: 'rgb(var(--bad))', fontWeight: 700 }}>{err}</div>}
         </>
       ) : <div style={{ ...note, marginTop: 0 }}>{A('اختر لغة ثم تفسيراً.', 'Pick a language, then a tafsir.')}</div>
     }>
@@ -244,8 +244,8 @@ export const TafsirPicker: React.FC<{
               const on = lg === tLang;
               return (
                 <button key={lg} onClick={() => setTLang(lg)}
-                  style={{ padding: '9px 8px', borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer', color: '#fff', flexShrink: 0,
-                    background: on ? GREEN : 'rgba(255,255,255,.05)', border: `1px solid ${on ? GREEN : 'rgba(255,255,255,.1)'}` }}>
+                  style={{ padding: '9px 8px', borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer', color: 'rgb(var(--fg))', flexShrink: 0,
+                    background: on ? GREEN : 'rgb(var(--card))', border: `1px solid ${on ? GREEN : 'rgba(var(--fg),.1)'}` }}>
                   {lg}
                 </button>
               );
@@ -260,8 +260,8 @@ export const TafsirPicker: React.FC<{
               return (
                 <button key={t.slug} onClick={() => onPick(t.slug)}
                   style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 10px', borderRadius: 12, cursor: 'pointer', flexShrink: 0,
-                    background: on ? `${GOLD}22` : 'rgba(255,255,255,.03)', border: `1px solid ${on ? GOLD : 'rgba(255,255,255,.08)'}` }}>
-                  <span style={{ flex: 1, minWidth: 0, color: '#fff', fontWeight: 700, fontSize: 13.5, textAlign: 'start', direction: t.rtl ? 'rtl' : 'ltr' }}>{t.name}</span>
+                    background: on ? `rgba(var(--gold),0.13)` : 'rgb(var(--card))', border: `1px solid ${on ? GOLD : 'rgba(var(--fg),.08)'}` }}>
+                  <span style={{ flex: 1, minWidth: 0, color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 13.5, textAlign: 'start', direction: t.rtl ? 'rtl' : 'ltr' }}>{t.name}</span>
                   {on && <span style={{ color: GOLD, fontWeight: 900 }}>✓</span>}
                 </button>
               );

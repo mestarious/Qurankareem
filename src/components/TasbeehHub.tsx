@@ -5,6 +5,7 @@ import { DUAS, CATS } from '../muslim/Duas';
 import { MORNING, EVENING } from '../muslim/Adhkar';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { MINT, GOLD } from './PrayerHome';
+import { folderStyle, CornerBubble } from './folderCard';
 
 interface Props {
   state: AppState;
@@ -13,7 +14,7 @@ interface Props {
 
 /** One dhikr ready to count in the tasbih. */
 interface ZikrItem { id: string; ar: string; title: string; arTitle: string; translation: string; target: number }
-interface Folder { key: string; en: string; ar: string; emoji: string; color: string; items: ZikrItem[] }
+interface Folder { key: string; en: string; ar: string; emoji: string; items: ZikrItem[] }
 
 const norm = (s: string) => s.replace(/[ً-ْٰ\s،,.]/g, '');
 
@@ -88,21 +89,21 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
     const navBtn = (label: string, disabled: boolean, onClick: () => void) => (
       <button onClick={onClick} disabled={disabled}
         style={{ flex: 1, padding: '11px 0', borderRadius: 14, fontWeight: 900, fontSize: 14, cursor: disabled ? 'default' : 'pointer',
-          background: disabled ? 'rgba(255,255,255,0.04)' : 'rgba(61,220,132,0.14)', color: disabled ? 'rgba(255,255,255,0.3)' : MINT,
-          border: `1px solid ${disabled ? 'rgba(255,255,255,0.06)' : 'rgba(61,220,132,0.35)'}` }}>{label}</button>
+          background: disabled ? 'rgba(var(--fg),0.04)' : 'rgba(var(--acc2),0.14)', color: disabled ? 'rgba(var(--fg),.6)' : MINT,
+          border: `1px solid ${disabled ? 'rgba(var(--fg),0.06)' : 'rgba(var(--acc2),0.35)'}` }}>{label}</button>
     );
     return (
       <div style={{ paddingBottom: 110 }}>
         {header(`${folder.emoji} ${A(folder.ar, folder.en)}`,
           <button onClick={() => setShowList(s => !s)} aria-label={A('كل الأذكار', 'All azkar in this folder')}
-            style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)',
-              color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(var(--fg),0.08)', border: '1px solid rgba(var(--fg),0.12)',
+              color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
             {showList ? '✕' : '☰'}
           </button>)}
 
         {/* Progress through the folder */}
         <div style={{ padding: '0 16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: 'rgba(255,255,255,0.6)', marginBottom: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: 'rgba(var(--fg),0.6)', marginBottom: 6 }}>
             <span>{A(`الذكر ${idx + 1} من ${folder.items.length}`, `Dhikr ${idx + 1} of ${folder.items.length}`)}</span>
             <span style={{ color: GOLD }}>{A(`أُنجز ${doneIds.size}`, `${doneIds.size} done`)}</span>
           </div>
@@ -110,7 +111,7 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
             {folder.items.map((z, i) => (
               <button key={z.id} onClick={() => go(i)} aria-label={`${i + 1}`}
                 style={{ flex: 1, height: 6, borderRadius: 3, border: 'none', padding: 0, cursor: 'pointer',
-                  background: i === idx ? GOLD : doneIds.has(z.id) ? MINT : 'rgba(255,255,255,0.15)' }} />
+                  background: i === idx ? GOLD : doneIds.has(z.id) ? MINT : 'rgba(var(--fg),0.15)' }} />
             ))}
           </div>
         </div>
@@ -119,16 +120,16 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
           <div style={{ padding: '14px 14px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {folder.items.map((z, i) => (
               <button key={z.id} onClick={() => go(i)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, textAlign: 'start', cursor: 'pointer', color: '#fff',
-                  background: i === idx ? 'rgba(245,184,65,0.12)' : 'rgba(40,62,100,0.45)',
-                  border: `1px solid ${i === idx ? 'rgba(245,184,65,0.4)' : 'rgba(255,255,255,0.06)'}` }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, textAlign: 'start', cursor: 'pointer', color: 'rgb(var(--fg))',
+                  background: i === idx ? 'rgba(var(--gold),0.12)' : 'rgb(var(--card))',
+                  border: `1px solid ${i === idx ? 'rgba(var(--gold),0.4)' : 'rgba(var(--fg),0.06)'}` }}>
                 <span style={{ width: 28, height: 28, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13,
-                  background: doneIds.has(z.id) ? MINT : 'rgba(255,255,255,0.08)', color: doneIds.has(z.id) ? '#06301a' : '#fff' }}>
+                  background: doneIds.has(z.id) ? MINT : 'rgba(var(--fg),0.08)', color: doneIds.has(z.id) ? 'rgb(var(--bg))' : 'rgb(var(--fg))' }}>
                   {doneIds.has(z.id) ? '✓' : i + 1}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontWeight: 800, fontSize: 14 }}>{A(z.arTitle, z.title)}</span>
-                  <span dir="rtl" style={{ display: 'block', fontSize: 14, color: 'rgba(255,255,255,0.6)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'serif' }}>{z.ar}</span>
+                  <span dir="rtl" style={{ display: 'block', fontSize: 14, color: 'rgba(var(--fg),0.6)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'serif' }}>{z.ar}</span>
                 </span>
                 <span style={{ fontSize: 12, fontWeight: 900, color: GOLD }}>×{z.target}</span>
               </button>
@@ -163,17 +164,17 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
   return (
     <div style={{ padding: '14px 14px 120px' }}>
       <div style={{ fontSize: 24, fontWeight: 900 }}>{A('التسبيح والأذكار', 'Tasbeeh & Azkar')}</div>
-      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', marginTop: 2, marginBottom: 14 }}>
+      <div style={{ fontSize: 13, color: 'rgba(var(--fg),0.6)', marginTop: 2, marginBottom: 14 }}>
         {A(`${total} ذكرًا جاهزًا في المسبحة — اختر مجلدًا`, `${total} azkar ready in the tasbih — pick a folder`)}
       </div>
 
       <button onClick={() => setFree(true)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, marginBottom: 14, cursor: 'pointer', color: '#fff', textAlign: 'start',
-          background: 'linear-gradient(135deg, rgba(61,220,132,0.28), rgba(61,220,132,0.08))', border: '1px solid rgba(61,220,132,0.4)' }}>
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, marginBottom: 14, cursor: 'pointer', color: 'rgb(var(--fg))', textAlign: 'start',
+          background: 'linear-gradient(135deg, rgba(var(--acc2),0.28), rgba(var(--acc2),0.08))', border: '1px solid rgba(var(--acc2),0.4)' }}>
         <span style={{ fontSize: 34 }}>📿</span>
         <span style={{ flex: 1 }}>
           <span style={{ display: 'block', fontWeight: 900, fontSize: 17 }}>{A('تسبيح حر', 'Free Tasbih')}</span>
-          <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(255,255,255,0.65)' }}>{A('سبحان الله · الحمد لله · الله أكبر …', 'SubhanAllah · Alhamdulillah · Allahu Akbar …')}</span>
+          <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(var(--fg),0.65)' }}>{A('سبحان الله · الحمد لله · الله أكبر …', 'SubhanAllah · Alhamdulillah · Allahu Akbar …')}</span>
         </span>
         <span style={{ fontSize: 22, color: MINT }}>›</span>
       </button>
@@ -182,12 +183,12 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
         {folders.map(f => (
           <button key={f.key} onClick={() => open(f.key)}
             style={{ position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: '16px 14px', minHeight: 116,
-              borderRadius: 20, cursor: 'pointer', color: '#fff', textAlign: 'start',
-              background: `linear-gradient(150deg, ${f.color}55, ${f.color}1f)`, border: `1px solid ${f.color}66` }}>
-            <span aria-hidden style={{ position: 'absolute', right: -14, bottom: -14, width: 56, height: 56, borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }} />
+              borderRadius: 20, cursor: 'pointer', color: 'rgb(var(--fg))', textAlign: 'start',
+              ...folderStyle }}>
+            <CornerBubble />
             <span style={{ fontSize: 30 }}>📁<span style={{ fontSize: 20, marginInlineStart: -10 }}>{f.emoji}</span></span>
             <span style={{ fontWeight: 900, fontSize: 15, lineHeight: 1.2 }}>{A(f.ar, f.en)}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.7)' }}>{A(`${f.items.length} ذكر`, `${f.items.length} azkar`)}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),0.7)' }}>{A(`${f.items.length} ذكر`, `${f.items.length} azkar`)}</span>
           </button>
         ))}
       </div>

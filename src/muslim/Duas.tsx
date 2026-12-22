@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useBackHandler } from '../hooks/useBackHandler';
 import type { AppState } from '../types';
 import { Icon } from '../components/Icons';
-import { folderStyle, CornerBubble, FOLDER_TEXT_SHADOW } from '../components/folderCard';
+import { folderStyle, CornerBubble } from '../components/folderCard';
 import { Dhikr } from './Dhikr';
 
 interface Props {
@@ -447,27 +447,27 @@ export const DUAS: Dua[] = [
 ];
 
 /** Folder order, colour and emoji for each category (Muslim-tab look, 3 per row). */
-export const CATS: { key: string; en: string; ar: string; emoji: string; color: string }[] = [
-  { key: 'Morning',     en: 'Morning',        ar: 'الصباح',            emoji: '🌅', color: '#F59E0B' },
-  { key: 'Evening',     en: 'Evening',        ar: 'المساء',            emoji: '🌇', color: '#8B5CF6' },
-  { key: 'After Salah', en: 'After Salah',    ar: 'بعد الصلاة',        emoji: '🕌', color: '#059B52' },
-  { key: 'Dhikr',       en: 'Tasbih & Istighfar', ar: 'التسبيح والاستغفار', emoji: '📿', color: '#10B981' },
-  { key: 'Sleep',       en: 'Sleep',          ar: 'النوم',             emoji: '🌙', color: '#6366F1' },
-  { key: 'Wudu',        en: 'Wudu',           ar: 'الوضوء',            emoji: '💧', color: '#0EA5E9' },
-  { key: 'Home',        en: 'Home',           ar: 'البيت',             emoji: '🏠', color: '#F97316' },
-  { key: 'Mosque',      en: 'Mosque',         ar: 'المسجد',            emoji: '🕋', color: '#0D9488' },
-  { key: 'Meals',       en: 'Food',           ar: 'الطعام',            emoji: '🍽️', color: '#EF4444' },
-  { key: 'Travel',      en: 'Travel',         ar: 'السفر',             emoji: '✈️', color: '#3B82F6' },
-  { key: 'Clothes',     en: 'Clothes',        ar: 'اللباس',            emoji: '👕', color: '#A855F7' },
-  { key: 'Restroom',    en: 'Restroom',       ar: 'الخلاء',            emoji: '🚪', color: '#64748B' },
-  { key: 'Rain',        en: 'Rain & wind',    ar: 'المطر والريح',      emoji: '🌧️', color: '#2563EB' },
-  { key: 'Hardship',    en: 'Distress & worry', ar: 'الكرب والهم',     emoji: '🤲', color: '#DB2777' },
-  { key: 'Sickness',    en: 'Sickness',       ar: 'المرض',             emoji: '🩺', color: '#14B8A6' },
-  { key: 'Quranic',     en: 'From the Quran', ar: 'أدعية قرآنية',      emoji: '📖', color: '#B8892E' },
-  { key: 'General',     en: 'General',        ar: 'عام',               emoji: '✨', color: '#EC4899' },
+export const CATS: { key: string; en: string; ar: string; emoji: string }[] = [
+  { key: 'Morning',     en: 'Morning',        ar: 'الصباح',            emoji: '🌅' },
+  { key: 'Evening',     en: 'Evening',        ar: 'المساء',            emoji: '🌇' },
+  { key: 'After Salah', en: 'After Salah',    ar: 'بعد الصلاة',        emoji: '🕌' },
+  { key: 'Dhikr',       en: 'Tasbih & Istighfar', ar: 'التسبيح والاستغفار', emoji: '📿' },
+  { key: 'Sleep',       en: 'Sleep',          ar: 'النوم',             emoji: '🌙' },
+  { key: 'Wudu',        en: 'Wudu',           ar: 'الوضوء',            emoji: '💧' },
+  { key: 'Home',        en: 'Home',           ar: 'البيت',             emoji: '🏠' },
+  { key: 'Mosque',      en: 'Mosque',         ar: 'المسجد',            emoji: '🕋' },
+  { key: 'Meals',       en: 'Food',           ar: 'الطعام',            emoji: '🍽️' },
+  { key: 'Travel',      en: 'Travel',         ar: 'السفر',             emoji: '✈️' },
+  { key: 'Clothes',     en: 'Clothes',        ar: 'اللباس',            emoji: '👕' },
+  { key: 'Restroom',    en: 'Restroom',       ar: 'الخلاء',            emoji: '🚪' },
+  { key: 'Rain',        en: 'Rain & wind',    ar: 'المطر والريح',      emoji: '🌧️' },
+  { key: 'Hardship',    en: 'Distress & worry', ar: 'الكرب والهم',     emoji: '🤲' },
+  { key: 'Sickness',    en: 'Sickness',       ar: 'المرض',             emoji: '🩺' },
+  { key: 'Quranic',     en: 'From the Quran', ar: 'أدعية قرآنية',      emoji: '📖' },
+  { key: 'General',     en: 'General',        ar: 'عام',               emoji: '✨' },
 ];
 const FAV = '__fav';
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 const toAr = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 /** Azkar (formerly "Duas"): category folders, then the list, then one dhikr. */
@@ -499,13 +499,13 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
     <div style={{ display: 'flex', alignItems: 'center', padding: '10px 0 12px', position: 'relative' }}>
       {onBack && (
         <button onClick={onBack} aria-label={A('رجوع', 'Back')}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: GREEN, fontSize: 28, lineHeight: 1, flexShrink: 0, zIndex: 1 }}>
+          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'rgb(var(--acc2))', fontSize: 28, lineHeight: 1, flexShrink: 0, zIndex: 1 }}>
           ‹
         </button>
       )}
       <div style={{ position: 'absolute', left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, pointerEvents: 'none' }}>
         <span style={{ fontSize: 18 }}>{emoji}</span>
-        <span style={{ color: '#fff', fontWeight: 900, fontSize: 16 }}>{title}</span>
+        <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 16 }}>{title}</span>
       </div>
     </div>
   );
@@ -528,49 +528,49 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
     const c = meta(openDua.category);
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,.08)', flexShrink: 0 }}>
-          <button onClick={() => { setOpen(null); setReciting(false); }} aria-label={A('رجوع', 'Back')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: GREEN, fontSize: 28, lineHeight: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid rgba(var(--fg),.08)', flexShrink: 0 }}>
+          <button onClick={() => { setOpen(null); setReciting(false); }} aria-label={A('رجوع', 'Back')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'rgb(var(--acc2))', fontSize: 28, lineHeight: 1 }}>
             ‹
           </button>
-          <div style={{ flex: 1, color: '#fff', fontWeight: 800, fontSize: 15, textAlign: 'center' }}>
+          <div style={{ flex: 1, color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 15, textAlign: 'center' }}>
             {ar ? openDua.arTitle : openDua.title}
           </div>
           <button onClick={() => toggleFav(openDua.id)} aria-label={A('المفضلة', 'Favourite')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
-            <Icon name="star" sz={20} col={favs.includes(openDua.id) ? '#FAC775' : 'rgba(255,255,255,.4)'} />
+            <Icon name="star" sz={20} col={favs.includes(openDua.id) ? 'rgb(var(--gold))' : 'rgba(var(--fg),.6)'} />
           </button>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '18px 16px 40px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-            <span style={{ color: 'rgba(255,255,255,.45)', fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
+            <span style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
               {c ? `${c.emoji} ${A(c.ar, c.en)}` : (ar ? openDua.arCategory : openDua.category)}
             </span>
             {openDua.repeat && (
-              <span style={{ fontSize: 12, fontWeight: 900, padding: '3px 9px', borderRadius: 10, background: 'rgba(250,199,117,.15)', color: '#FAC775' }}>
+              <span style={{ fontSize: 12, fontWeight: 900, padding: '3px 9px', borderRadius: 10, background: 'rgba(var(--gold),.15)', color: 'rgb(var(--gold))' }}>
                 {A(`${toAr(openDua.repeat)} مرات`, `${openDua.repeat}×`)}
               </span>
             )}
           </div>
-          <div style={{ color: '#fff', fontFamily: 'serif', fontSize: 26, lineHeight: 2.1, textAlign: 'right', direction: 'rtl', marginBottom: 20, padding: 16, background: 'rgba(5,155,82,.08)', borderRadius: 16, border: '1px solid rgba(5,155,82,.2)' }}>
+          <div style={{ color: 'rgb(var(--fg))', fontFamily: 'serif', fontSize: 26, lineHeight: 2.1, textAlign: 'right', direction: 'rtl', marginBottom: 20, padding: 16, background: 'rgba(var(--acc),.08)', borderRadius: 16, border: '1px solid rgba(var(--acc),.2)' }}>
             {openDua.arabic}
           </div>
           <button onClick={() => setReciting(true)}
             style={{ width: '100%', marginBottom: 18, padding: '13px 0', borderRadius: 14, border: 'none', cursor: 'pointer',
-              background: GREEN, color: '#fff', fontWeight: 900, fontSize: 15, boxShadow: '0 6px 18px rgba(5,155,82,.35)' }}>
+              background: GREEN, color: '#fff', fontWeight: 900, fontSize: 15, boxShadow: '0 6px 18px rgba(var(--acc),.35)' }}>
             📿 {A(`اقرأه في السبحة · ${toAr(targetOf(openDua))}`, `Recite in tasbih · ${targetOf(openDua)}×`)}
           </button>
-          <div style={{ color: 'rgba(255,255,255,.5)', fontSize: 13, fontStyle: 'italic', lineHeight: 1.7, marginBottom: 16, padding: '0 4px' }}>
+          <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 13, fontStyle: 'italic', lineHeight: 1.7, marginBottom: 16, padding: '0 4px' }}>
             {openDua.transliteration}
           </div>
-          <div style={{ background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '14px 16px' }}>
-            <div style={{ color: 'rgba(255,255,255,.4)', fontSize: 12, fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>
+          <div style={{ background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.08)', borderRadius: 14, padding: '14px 16px' }}>
+            <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>
               {A('المعنى', 'Meaning')}
             </div>
-            <div style={{ color: 'rgba(255,255,255,.85)', fontSize: 14, lineHeight: 1.7 }}>
+            <div style={{ color: 'rgba(var(--fg),.85)', fontSize: 14, lineHeight: 1.7 }}>
               {openDua.translation}
             </div>
           </div>
           {openDua.ref && (
-            <div style={{ color: 'rgba(255,255,255,.4)', fontSize: 12, marginTop: 12, padding: '0 4px' }}>
+            <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 12, padding: '0 4px' }}>
               📚 {openDua.ref}
             </div>
           )}
@@ -590,26 +590,26 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
           {list.map(dua => (
             <button key={dua.id} onClick={() => setOpen(dua.id)}
               style={{ display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: ar ? 'right' : 'left',
-                background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 14,
-                padding: '13px 14px', cursor: 'pointer', color: '#fff' }}>
+                background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.07)', borderRadius: 14,
+                padding: '13px 14px', cursor: 'pointer', color: 'rgb(var(--fg))' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontWeight: 700, fontSize: 14, flex: 1 }}>{ar ? dua.arTitle : dua.title}</span>
                   {dua.repeat && (
-                    <span style={{ fontSize: 12, fontWeight: 900, padding: '2px 7px', borderRadius: 8, background: 'rgba(250,199,117,.15)', color: '#FAC775', flexShrink: 0 }}>
+                    <span style={{ fontSize: 12, fontWeight: 900, padding: '2px 7px', borderRadius: 8, background: 'rgba(var(--gold),.15)', color: 'rgb(var(--gold))', flexShrink: 0 }}>
                       {A(`${toAr(dua.repeat)}×`, `${dua.repeat}×`)}
                     </span>
                   )}
-                  {favs.includes(dua.id) && <Icon name="star" sz={14} col="#FAC775" />}
+                  {favs.includes(dua.id) && <Icon name="star" sz={14} col="rgb(var(--gold))" />}
                 </div>
-                <div style={{ fontFamily: 'serif', fontSize: 15, color: 'rgba(255,255,255,.75)', marginTop: 8, direction: 'rtl', textAlign: 'right', lineHeight: 1.9 }}>
+                <div style={{ fontFamily: 'serif', fontSize: 15, color: 'rgba(var(--fg),.75)', marginTop: 8, direction: 'rtl', textAlign: 'right', lineHeight: 1.9 }}>
                   {dua.arabic.length > 80 ? dua.arabic.substring(0, 80) + '…' : dua.arabic}
                 </div>
               </div>
             </button>
           ))}
           {list.length === 0 && (
-            <div style={{ color: 'rgba(255,255,255,.45)', fontSize: 13, textAlign: 'center', padding: '30px 10px' }}>
+            <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 13, textAlign: 'center', padding: '30px 10px' }}>
               {A('اضغط ⭐ داخل أي ذكر لإضافته هنا.', 'Tap ⭐ inside any dhikr to save it here.')}
             </div>
           )}
@@ -620,13 +620,13 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
 
   // ── Folders, 3 per row ──────────────────────────────────────────────────
   const tiles = [
-    ...(favs.length ? [{ key: FAV, en: 'Favourites', ar: 'المفضلة', emoji: '⭐', color: '#D4A843' }] : []),
+    ...(favs.length ? [{ key: FAV, en: 'Favourites', ar: 'المفضلة', emoji: '⭐' }] : []),
     ...CATS.filter(c => DUAS.some(d => d.category === c.key)),
   ];
   return (
     <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
       <Header title={A('الأذكار', 'Azkar')} emoji="🤲" onBack={onGoBack} />
-      <div style={{ color: 'rgba(255,255,255,.45)', fontSize: 12, textAlign: 'center', marginBottom: 12 }}>
+      <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, textAlign: 'center', marginBottom: 12 }}>
         {A(`${toAr(DUAS.length)} ذكرًا ودعاءً من القرآن والسنة`, `${DUAS.length} azkar & duas from the Quran and Sunnah`)}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 9 }}>
@@ -634,15 +634,15 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
           const n = t.key === FAV ? favs.length : DUAS.filter(d => d.category === t.key).length;
           return (
             <button key={t.key} onClick={() => setCat(t.key)}
-              style={{ ...folderStyle(t.color), position: 'relative', overflow: 'hidden', borderRadius: 16,
+              style={{ ...folderStyle, position: 'relative', overflow: 'hidden', borderRadius: 16,
                 padding: '12px 6px 10px', minHeight: 96, cursor: 'pointer', textAlign: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <CornerBubble />
               <span style={{ position: 'relative', fontSize: 26, lineHeight: 1 }}>{t.emoji}</span>
-              <span style={{ position: 'relative', fontSize: 12, fontWeight: 900, color: '#fff', lineHeight: 1.2, textShadow: FOLDER_TEXT_SHADOW }}>
+              <span style={{ position: 'relative', fontSize: 12, fontWeight: 900, color: 'rgb(var(--fg))', lineHeight: 1.2 }}>
                 {A(t.ar, t.en)}
               </span>
-              <span style={{ position: 'relative', fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.8)' }}>{count(n)}</span>
+              <span style={{ position: 'relative', fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),0.8)' }}>{count(n)}</span>
             </button>
           );
         })}

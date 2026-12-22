@@ -44,17 +44,19 @@ export function fmtHijri(h: HijriDate, lang: 'en' | 'ar' = 'en'): string {
   return `${h.day} ${hijriMonthLabel(h.month, lang)} ${h.year} ${lang === 'ar' ? 'هـ' : 'AH'}`;
 }
 
-/** True when the Gregorian date is a Sunnah-recommended fasting day. */
-export function fastingHint(date: Date): { recommended: boolean; reason: string } | null {
+/** The Sunnah-recommended fast on this date, if any. Never on days when fasting is forbidden. */
+export function fastingHint(date: Date): { reason: string; reasonAr: string } | null {
   const h = toHijri(date);
   const dow = date.getDay(); // 0 Sun .. 6 Sat
-  if (h.month === 9) return { recommended: true, reason: 'Ramadan' };
-  if (h.day >= 13 && h.day <= 15) return { recommended: true, reason: 'Ayyam al-Beed (White Days)' };
-  if (dow === 1) return { recommended: true, reason: 'Monday (Sunnah)' };
-  if (dow === 4) return { recommended: true, reason: 'Thursday (Sunnah)' };
-  if (h.month === 10 && h.day <= 7) return { recommended: true, reason: 'Shawwal (6 days)' };
-  if (h.month === 1 && (h.day === 9 || h.day === 10)) return { recommended: true, reason: 'Ashura' };
-  if (h.month === 12 && h.day === 9) return { recommended: true, reason: 'Day of Arafah' };
+  if (h.month === 9) return { reason: 'Ramadan', reasonAr: 'رمضان' };
+  // Eid al-Fitr, Eid al-Adha and the three days of Tashreeq: fasting is forbidden.
+  if ((h.month === 10 && h.day === 1) || (h.month === 12 && h.day >= 10 && h.day <= 13)) return null;
+  if (h.month === 12 && h.day === 9) return { reason: 'Day of Arafah', reasonAr: 'يوم عرفة' };
+  if (h.month === 1 && (h.day === 9 || h.day === 10)) return { reason: 'Ashura', reasonAr: 'عاشوراء' };
+  if (h.day >= 13 && h.day <= 15) return { reason: 'Ayyam al-Beed (White Days)', reasonAr: 'الأيام البيض' };
+  if (h.month === 10 && h.day <= 7) return { reason: 'Shawwal (6 days)', reasonAr: 'ستة أيام من شوال' };
+  if (dow === 1) return { reason: 'Monday (Sunnah)', reasonAr: 'الاثنين (سنة)' };
+  if (dow === 4) return { reason: 'Thursday (Sunnah)', reasonAr: 'الخميس (سنة)' };
   return null;
 }
 

@@ -83,7 +83,19 @@ export const AZAN_ALL_IDS: number[] = REMINDER_PRAYERS.flatMap(
  * the other prayers use the user's chosen tone. Adhan tones play once (the
  * native ring service detects the "azan" prefix) and the alarm auto-dismisses.
  */
-export async function syncAzanAlarms(m: MuslimState | undefined, _lang: 'en' | 'ar' = 'en'): Promise<void> {
+export function syncAzanAlarms(m: MuslimState | undefined, _lang: 'en' | 'ar' = 'en'): Promise<void> {
+  return queued(() => armAzan(m));
+}
+
+// Syncs overlap (launch + screen mount + each toggle). Run one at a time, or an
+// older run still arming re-adds an alarm the newer one just cancelled.
+let alarmQueue: Promise<void> = Promise.resolve();
+function queued(job: () => Promise<void>): Promise<void> {
+  alarmQueue = alarmQueue.then(job, job);
+  return alarmQueue;
+}
+
+async function armAzan(m: MuslimState | undefined): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 
   // Always clear the previous set first so toggling off / changing tone sticks.
@@ -301,7 +313,7 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
   syncExtraPrayerAlarms(m).catch(() => {});
   // Adhkar + Sunnah fasting reminders (re-armed each app open).
   syncAdhkarReminders(m, lang).catch(() => {});
-  syncFastingReminders(m).catch(() => {});
+  syncFastingReminders(m, lang).catch(() => {});
 
   const granted = await ensureNotifPermission();
   if (!granted) return;
@@ -319,8 +331,7 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
   try {
     const ourIds = new Set<number>();
     for (const base of [...Object.values(IDS), ...Object.values(CHECKIN_IDS), ...Object.values(PRE_ADHAN_IDS)]) {
-      ourIds.add(base);
-      ourIds.add(base + 10);
+      for (let d = 0; d < AZAN_DAYS_AHEAD; d++) ourIds.add(base + d * 10);
     }
     const pending = await LocalNotifications.getPending();
     const ours = pending.notifications.filter((n) => ourIds.has(n.id));
@@ -333,7 +344,9 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
   const tone = adhanToneOf(m);          // which adhan the notification plays
   const silent = tone === 'silent';
   const toSchedule: any[] = [];
-  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+  // iOS keeps at most 64 pending notifications, so only Android gets the full week.
+  const days = nativeCheckIns ? AZAN_DAYS_AHEAD : 2;
+  for (let dayOffset = 0; dayOffset < days; dayOffset++) {
     const dayDate = new Date(now + dayOffset * 24 * 3600 * 1000);
     const day = computeDay(m, dayDate);
     if (!day) continue;
@@ -351,7 +364,7 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
         toSchedule.push({
           id: IDS[key] + dayOffset * 10, // distinct id for tomorrow's copy
           title: `${PRAYER_LABELS[key].en} • ${PRAYER_LABELS[key].ar}`,
-          body: `It's time for ${PRAYER_LABELS[key].en} prayer.`,
+          body: lang === 'ar' ? `حان وقت صلاة ${PRAYER_LABELS[key].ar}.` : `It's time for ${PRAYER_LABELS[key].en} prayer.`,
           schedule: { at, allowWhileIdle: true },
           smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52',
           channelId: adhanChannelId('silent', isFajr),
@@ -365,8 +378,8 @@ export async function syncPrayerReminders(m: MuslimState | undefined, lang: 'en'
         if (preAt.getTime() > now) {
           toSchedule.push({
             id: PRE_ADHAN_IDS[key] + dayOffset * 10,
-            title: `${PRAYER_LABELS[key].en} in ${preMins} min`,
-            body: `${PRAYER_LABELS[key].en} (${PRAYER_LABELS[key].ar}) is in ${preMins} minutes.`,
+            title: lang === 'ar' ? `${PRAYER_LABELS[key].ar} بعد ${preMins} دقيقة` : `${PRAYER_LABELS[key].en} in ${preMins} min`,
+            body: lang === 'ar' ? `اقترب وقت صلاة ${PRAYER_LABELS[key].ar}.` : `${PRAYER_LABELS[key].en} (${PRAYER_LABELS[key].ar}) is in ${preMins} minutes.`,
             schedule: { at: preAt, allowWhileIdle: true },
             smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52',
             channelId: 'qa_preadhan',
@@ -489,8 +502,14 @@ export async function syncQuranReminder(m: MuslimState | undefined): Promise<voi
 // wake alarms via the native engine. Times come from computeDay (suhoorEnds,
 // iftar, lastThird). Cleared + re-armed on every sync so toggles take effect.
 const EXTRA_BASE: Record<string, number> = { suhoor: 5200001, iftar: 5200002, tahajjud: 5200003 };
-export const EXTRA_ALL_IDS: number[] = Object.values(EXTRA_BASE).flatMap((id) => [id, id + 10]);
-export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise<void> {
+// Offset -1 is last night: after midnight its Tahajjud (last third) is still ahead.
+const EXTRA_OFFSETS = Array.from({ length: AZAN_DAYS_AHEAD + 1 }, (_, i) => i - 1);
+const extraId = (key: string, dayOffset: number) => EXTRA_BASE[key] + (dayOffset + 1) * 10;
+export const EXTRA_ALL_IDS: number[] = Object.keys(EXTRA_BASE).flatMap(k => EXTRA_OFFSETS.map(d => extraId(k, d)));
+export function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise<void> {
+  return queued(() => armExtra(m));
+}
+async function armExtra(m: MuslimState | undefined): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   for (const id of EXTRA_ALL_IDS) { try { await AppBlocker.cancelAlarm({ id }); } catch { /* ignore */ } }
   const ex = (m as any)?.extraAlarms;
@@ -498,7 +517,7 @@ export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise
   const now = Date.now();
   const SND: Record<string, string> = { suhoor: 'awakening', iftar: 'uplifting', tahajjud: 'awakening' };
   const LABEL: Record<string, string> = { suhoor: 'Suhoor ends', iftar: 'Iftar time', tahajjud: 'Tahajjud' };
-  for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+  for (const dayOffset of EXTRA_OFFSETS) {
     const day = computeDay(m, new Date(now + dayOffset * 24 * 3600 * 1000));
     if (!day) continue;
     const times: Record<string, Date> = { suhoor: day.suhoorEnds, iftar: day.iftar, tahajjud: day.lastThird };
@@ -508,7 +527,7 @@ export async function syncExtraPrayerAlarms(m: MuslimState | undefined): Promise
       if (!at || at.getTime() <= now) continue;
       try {
         await AppBlocker.scheduleAlarm({
-          id: EXTRA_BASE[key] + dayOffset * 10,
+          id: extraId(key, dayOffset),
           atMs: at.getTime(),
           task: LABEL[key],
           sound: SND[key],
@@ -564,7 +583,7 @@ export async function syncAdhkarReminders(m: MuslimState | undefined, lang: 'en'
 }
 
 // ── Sunnah fasting reminders (evening before each recommended fast day) ──────
-export async function syncFastingReminders(m: MuslimState | undefined): Promise<void> {
+export async function syncFastingReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   const ids = [3420, 3421, 3422, 3423, 3424, 3425, 3426];
   for (const id of ids) { try { await LocalNotifications.cancel({ notifications: [{ id }] }); } catch { /* ignore */ } }
@@ -588,8 +607,8 @@ export async function syncFastingReminders(m: MuslimState | undefined): Promise<
     remindAt.setHours(hour, minute, 0, 0);
     if (remindAt.getTime() <= now) continue;
     toSchedule.push({
-      id: ids[slot++], title: '🌙 Sunnah fast tomorrow',
-      body: `Tomorrow is ${hint.reason} — a Sunnah fasting day. Make your intention tonight.`,
+      id: ids[slot++], title: lang === 'ar' ? '🌙 صيام سنة غداً' : '🌙 Sunnah fast tomorrow',
+      body: lang === 'ar' ? `غداً ${hint.reasonAr} — يُستحب صيامه. انوِ الصيام الليلة.` : `Tomorrow is ${hint.reason} — a Sunnah fasting day. Make your intention tonight.`,
       schedule: { at: remindAt, allowWhileIdle: true },
       smallIcon: 'ic_stat_icon', largeIcon: 'ic_notif_large', iconColor: '#059B52', channelId: 'qa_fasting',
     });

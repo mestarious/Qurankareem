@@ -1,12 +1,12 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Capacitor } from '@capacitor/core';
-import type { AppState, MuslimState } from './types';
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import type { AppState, MuslimState, ThemeId } from './types';
 import { LANGUAGES, setUiLang, arHelper, type LangCode } from './i18n';
 import { Icon } from './components/Icons';
 import AzanNative from './plugins/AzanNative';
 import { DEFAULT_STATE } from './state/defaultState';
 import { PrayerTimes } from './muslim/PrayerTimes';
-import { PrayerHome, NAVY, MINT, type HomeFeature } from './components/PrayerHome';
+import { PrayerHome, BG, MINT, type HomeFeature } from './components/PrayerHome';
 import { PrayerPermissions } from './components/PrayerPermissions';
 import { PrayerNotifSheet } from './muslim/PrayerTimesList';
 import { PrayerCheckIn } from './muslim/PrayerCheckIn';
@@ -28,7 +28,14 @@ const ZakatCalculator = lazy(() => import('./muslim/ZakatCalculator').then(m => 
 const IslamicEvents = lazy(() => import('./muslim/IslamicEvents').then(m => ({ default: m.IslamicEvents })));
 
 const STORAGE_KEY = 'qa_state';
-const GREEN = '#059B52';
+
+// bg + accent feed the Settings swatches; the full palettes live in index.css.
+const THEMES: { id: ThemeId; en: string; ar: string; bg: string; acc: string }[] = [
+  { id: 'cream',    en: 'Cream',    ar: 'كريمي',  bg: '#F7F1E4', acc: '#0B6B3A' },
+  { id: 'teal',     en: 'Teal',     ar: 'فيروزي', bg: '#F6FAFA', acc: '#0E7490' },
+  { id: 'burgundy', en: 'Burgundy', ar: 'عنابي',  bg: '#F8F2E9', acc: '#8C2F39' },
+  { id: 'night',    en: 'Dark',     ar: 'داكن',   bg: '#121614', acc: '#5FD39B' },
+];
 
 function loadState(): AppState {
   try {
@@ -40,7 +47,8 @@ function loadState(): AppState {
         ...parsed,
         screen: 'main',
         tab: (['home', 'quran', 'qibla', 'tasbeeh', 'settings'] as const).includes(parsed.tab as any) ? parsed.tab! : 'home',
-        theme: parsed.theme === 'light' ? 'light' : 'dark',
+        // Older saves hold 'dark'/'light' from before themes existed.
+        theme: THEMES.some(t => t.id === parsed.theme) ? parsed.theme : DEFAULT_STATE.theme,
         activeAzanAlarm: null,
         muslim: { ...(parsed.muslim || {}) },
       };
@@ -70,6 +78,17 @@ export default function App() {
       requestAnimationFrame(() => window.dispatchEvent(new Event('app-ready'))));
     return () => cancelAnimationFrame(raf);
   }, []);
+
+  // Layout effect, so the first paint is already in the chosen theme.
+  const theme = state.theme || 'cream';
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES.find(t => t.id === theme)!.bg);
+    // Style names the background: Light = dark status-bar icons.
+    if (Capacitor.isNativePlatform()) {
+      SystemBars.setStyle({ style: theme === 'night' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+    }
+  }, [theme]);
 
   // Persist everything locally (fully offline).
   useEffect(() => {
@@ -131,6 +150,13 @@ export default function App() {
     setPage(null);
   });
 
+  // Native: finishing an adhkar alarm opens the adhkar screen.
+  useEffect(() => {
+    const open = () => setPage('adhkar');
+    window.addEventListener('openAdhkar', open);
+    return () => window.removeEventListener('openAdhkar', open);
+  }, []);
+
   // Hardware / gesture BACK: let open screens step back first, then return to
   // the Home tab, and only minimise at the root.
   const tabRef = useRef(state.tab);
@@ -151,8 +177,8 @@ export default function App() {
   // ── First launch: pick a language ─────────────────────────────────────────
   if (!state.languageSelected) {
     return (
-      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 p-8 text-white"
-        style={{ background: 'linear-gradient(155deg, #059B52 0%, #047A40 42%, #026a37 100%)' }}>
+      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 p-8 text-white on-solid"
+        style={{ background: 'linear-gradient(155deg, rgb(var(--acc)), rgb(var(--acc-d)))' }}>
         <div style={{ fontSize: 56 }}>📖</div>
         <div className="text-3xl font-black">Quran &amp; Azan</div>
         <div className="text-2xl font-black" dir="rtl">القرآن والأذان</div>
@@ -176,14 +202,14 @@ export default function App() {
     { id: 'settings' as const, icon: 'settings', label: A('الإعدادات', 'Settings') },
   ];
 
-  const PAGE_TITLES: Record<NonNullable<typeof page>, { en: string; ar: string; emoji: string }> = {
-    adhkar:      { en: 'Adhkar',          ar: 'الأذكار',        emoji: '📿' },
-    duas:        { en: 'Duas',            ar: 'الأدعية',        emoji: '🤲' },
-    tasbeeh:     { en: 'Tasbeeh',         ar: 'التسبيح',        emoji: '🧿' },
-    calendar:    { en: 'Hijri Calendar',  ar: 'التقويم الهجري', emoji: '🗓️' },
-    zakat:       { en: 'Zakat',           ar: 'الزكاة',         emoji: '💰' },
-    events:      { en: 'Islamic Events',  ar: 'المناسبات',      emoji: '🎉' },
-    adhan_alarm: { en: 'Adhan alarm',     ar: 'منبه الأذان',    emoji: '🕌' },
+  const PAGE_TITLES: Record<NonNullable<typeof page>, { en: string; ar: string; icon: string }> = {
+    adhkar:      { en: 'Adhkar',          ar: 'الأذكار',        icon: 'notebook' },
+    duas:        { en: 'Duas',            ar: 'الأدعية',        icon: 'heart' },
+    tasbeeh:     { en: 'Tasbeeh',         ar: 'التسبيح',        icon: 'beads' },
+    calendar:    { en: 'Hijri Calendar',  ar: 'التقويم الهجري', icon: 'calendar' },
+    zakat:       { en: 'Zakat',           ar: 'الزكاة',         icon: 'coin' },
+    events:      { en: 'Islamic Events',  ar: 'المناسبات',      icon: 'star' },
+    adhan_alarm: { en: 'Adhan alarm',     ar: 'منبه الأذان',    icon: 'mosque' },
   };
   // Screens that draw their own header with a back button.
   const SELF_HEADER = new Set(['adhkar', 'duas', 'events']);
@@ -201,7 +227,7 @@ export default function App() {
           <button onClick={closePage} aria-label={A('رجوع', 'Back')}
             className="text-3xl leading-none cursor-pointer z-[1]" style={{ color: MINT, background: 'none', border: 'none' }}>‹</button>
           <div className="absolute inset-x-0 flex justify-center items-center gap-2 pointer-events-none">
-            <span className="text-lg">{PAGE_TITLES[page].emoji}</span>
+            <Icon name={PAGE_TITLES[page].icon} sz={18} col={MINT} />
             <span className="font-black text-base">{A(PAGE_TITLES[page].ar, PAGE_TITLES[page].en)}</span>
           </div>
         </div>
@@ -223,14 +249,14 @@ export default function App() {
       <div className="text-2xl font-black">{A('الإعدادات', 'Settings')}</div>
 
       <div>
-        <div className="text-[12px] font-bold tracking-widest text-white/35 uppercase mb-2">{A('اللغة', 'LANGUAGE')}</div>
+        <div className="text-[12px] font-bold tracking-widest text-white/60 uppercase mb-2">{A('اللغة', 'LANGUAGE')}</div>
         <div className="flex gap-2">
           {LANGUAGES.map(l => {
             const sel = l.code === lang;
             return (
               <button key={l.code} onClick={() => updateState({ language: l.code })}
                 className="flex-1 py-2.5 rounded-xl text-sm font-black cursor-pointer border"
-                style={{ borderColor: sel ? MINT : 'rgba(255,255,255,0.1)', background: sel ? 'rgba(61,220,132,0.14)' : 'transparent', color: sel ? '#fff' : 'rgba(255,255,255,0.5)' }}>
+                style={{ borderColor: sel ? MINT : 'rgba(var(--fg),0.1)', background: sel ? 'rgba(var(--acc2),0.14)' : 'transparent', color: sel ? 'rgb(var(--fg))' : 'rgba(var(--fg),.6)' }}>
                 {l.flag} {l.native}
               </button>
             );
@@ -238,19 +264,39 @@ export default function App() {
         </div>
       </div>
 
+      <div>
+        <div className="text-[12px] font-bold tracking-widest text-white/60 uppercase mb-2">{A('المظهر', 'THEME')}</div>
+        <div className="grid grid-cols-4 gap-2">
+          {THEMES.map(t => {
+            const sel = t.id === theme;
+            return (
+              <button key={t.id} onClick={() => updateState({ theme: t.id })} aria-pressed={sel}
+                className="flex flex-col items-center gap-1.5 py-2.5 rounded-xl text-[12px] font-black cursor-pointer border"
+                style={{ borderColor: sel ? MINT : 'rgba(var(--fg),0.12)', background: sel ? 'rgba(var(--acc2),0.14)' : 'transparent' }}>
+                <span aria-hidden className="w-9 h-9 rounded-full flex items-center justify-center"
+                  style={{ background: t.bg, border: '1px solid rgba(var(--fg),0.25)' }}>
+                  <span className="w-4 h-4 rounded-full" style={{ background: t.acc }} />
+                </span>
+                {A(t.ar, t.en)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {[
-        { emoji: '🔔', en: 'Adhan sound & notifications', ar: 'صوت الأذان والإشعارات', subEn: 'Tone · silent · per-prayer · test', subAr: 'النغمة · صامت · لكل صلاة · تجربة', go: () => setShowAdhanSheet(true) },
-        { emoji: '🕌', en: 'Adhan alarm & voice', ar: 'منبه الأذان والصوت', subEn: 'Full adhan or spoken reminder, Suhoor · Iftar', subAr: 'أذان كامل أو تذكير صوتي، سحور · إفطار', go: () => openPage('adhan_alarm') },
+        { icon: 'bell', en: 'Adhan sound & notifications', ar: 'صوت الأذان والإشعارات', subEn: 'Tone · silent · per-prayer · test', subAr: 'النغمة · صامت · لكل صلاة · تجربة', go: () => setShowAdhanSheet(true) },
+        { icon: 'mosque', en: 'Adhan alarm & voice', ar: 'منبه الأذان والصوت', subEn: 'Full adhan or spoken reminder, Suhoor · Iftar', subAr: 'أذان كامل أو تذكير صوتي، سحور · إفطار', go: () => openPage('adhan_alarm') },
       ].map(r => (
         <button key={r.en} onClick={r.go}
           className="flex items-center gap-3 p-3.5 rounded-2xl border border-white/10 text-start cursor-pointer"
-          style={{ background: 'rgba(40,62,100,0.45)' }}>
-          <span className="text-2xl">{r.emoji}</span>
+          style={{ background: 'rgb(var(--card))' }}>
+          <Icon name={r.icon} sz={24} col={MINT} />
           <span className="flex-1">
             <span className="block text-sm font-black" style={{ color: MINT }}>{A(r.ar, r.en)}</span>
-            <span className="block text-[12px] text-white/45">{A(r.subAr, r.subEn)}</span>
+            <span className="block text-[12px] text-white/60">{A(r.subAr, r.subEn)}</span>
           </span>
-          <span className="text-white/30 text-xl">›</span>
+          <span className="text-white/60 text-xl">›</span>
         </button>
       ))}
 
@@ -260,14 +306,14 @@ export default function App() {
 
       <PrayerSettings muslim={state.muslim} lang={lang} applyPrayerCfg={applyPrayerCfg} />
 
-      <div className="text-center text-[12px] text-white/30">Quran &amp; Azan · v1.0</div>
+      <div className="text-center text-[12px] text-white/60">Quran &amp; Azan · v1.0</div>
     </div>
   );
 
   return (
     <div dir={isRTL ? 'rtl' : 'ltr'}
-      className="fixed inset-0 h-full w-full overflow-hidden flex items-center justify-center select-none" style={{ background: NAVY }}>
-      <div id="app" className="m360-shell app-theme-dark qa-navy w-full h-full text-white overflow-hidden relative flex flex-col"
+      className="fixed inset-0 h-full w-full overflow-hidden flex items-center justify-center select-none" style={{ background: BG }}>
+      <div id="app" className="m360-shell qa-shell w-full h-full overflow-hidden relative flex flex-col"
         >
         <main ref={mainRef}
           className={`flex-1 min-h-0 relative z-[1] ${(state.tab === 'quran' && !page) || page ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}
@@ -289,17 +335,17 @@ export default function App() {
         {/* ── Floating footer navigation ─────────────────────────────── */}
         {!page && (
           <nav className="absolute z-[50] left-3 right-3 flex items-center gap-1 px-2 py-2 rounded-full backdrop-blur-md select-none"
-            style={{ bottom: '10px', background: 'rgba(16,26,46,0.92)',
-              border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 10px 30px rgba(0,0,0,0.45)' }}>
+            style={{ bottom: '10px', background: 'rgba(var(--card),0.95)',
+              border: '1px solid rgba(var(--acc),0.2)', boxShadow: '0 8px 24px rgba(0,0,0,0.18)' }}>
             {tabs.map(item => {
               const active = state.tab === item.id;
               return (
                 <button key={item.id} onClick={() => { setPage(null); updateState({ tab: item.id }); }}
                   aria-current={active ? 'page' : undefined}
                   className="flex-1 flex flex-col items-center gap-1 py-2 rounded-full cursor-pointer transition-colors"
-                  style={{ background: active ? 'rgba(61,220,132,0.16)' : 'transparent' }}>
-                  <Icon name={item.icon} sz={22} col={active ? MINT : 'rgba(255,255,255,0.55)'} />
-                  <span className="text-[12px] font-bold" style={{ color: active ? MINT : 'rgba(255,255,255,0.6)' }}>{item.label}</span>
+                  style={{ background: active ? 'rgba(var(--acc2),0.16)' : 'transparent' }}>
+                  <Icon name={item.icon} sz={22} col={active ? MINT : 'rgba(var(--fg),.6)'} />
+                  <span className="text-[12px] font-bold" style={{ color: active ? MINT : 'rgba(var(--fg),0.6)' }}>{item.label}</span>
                 </button>
               );
             })}

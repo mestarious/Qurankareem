@@ -456,8 +456,8 @@ public class AzanPlugin extends Plugin {
                 getContext().getSystemService(android.content.Context.ALARM_SERVICE);
             if (am != null) am.cancel(pi);
             AlarmReceiver.cancelSnooze(getContext(), id);
-            // Also dismiss any showing notification
-            AlarmReceiver.cancelNotification(getContext(), id);
+            // Never stop the ring service here: every app open re-syncs through
+            // cancelAlarm, which cut the adhan off mid-recitation. stopAlarm does that.
             // §2g: wipe all alarm_* keys for this id so BootReceiver cannot re-arm it
             SharedPreferences prefs = getContext().getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = prefs.edit();

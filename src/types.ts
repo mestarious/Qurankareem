@@ -113,11 +113,13 @@ export interface MuslimState {
   ramadanLog?: Record<string, { quranPages?: number; tarawih?: boolean; tahajjud?: boolean; sadaqah?: boolean; iftarFamily?: boolean }>;
 }
 
+export type ThemeId = 'cream' | 'teal' | 'burgundy' | 'night';
+
 export interface AppState {
   /** UI language ('en' | 'ar' | …, see i18n.ts). */
   language?: string;
   languageSelected?: boolean;
-  theme?: 'dark' | 'light';
+  theme?: ThemeId;
   /** Current screen. Only 'main' is used; kept for components that check it. */
   screen: 'main';
   /** Bottom-nav tab. */

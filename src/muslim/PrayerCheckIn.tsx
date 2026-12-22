@@ -122,15 +122,15 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
     return createPortal(
       <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true"
         dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-        <div className="w-full max-w-sm bg-[#0a0a0a] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-3 text-center">
+        <div className="w-full max-w-sm bg-[rgb(var(--panel))] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-3 text-center">
           <div className="text-4xl">📖</div>
           <div className="font-black text-lg text-white">{A(`صفحتك بعد ${rl.ar}`, `Your page after ${rl.en}`)}</div>
-          <div className="text-[12px] text-white/55 leading-relaxed">
+          <div className="text-[12px] text-white/60 leading-relaxed">
             {A('صفحة واحدة الآن — خمس صفحات في اليوم تختم القرآن في أربعة أشهر.', 'One page now — five a day finishes the Quran in four months.')}
           </div>
           <button onClick={readNow} className="w-full py-3.5 rounded-2xl font-black text-white cursor-pointer active:scale-[0.98]"
-            style={{ background: '#059B52' }}>{A('اقرأ الآن', 'Read now')}</button>
-          <button onClick={() => setReadFor(null)} className="text-[12px] text-white/35 underline cursor-pointer">{A('لاحقاً', 'Later')}</button>
+            style={{ background: 'rgb(var(--acc))' }}>{A('اقرأ الآن', 'Read now')}</button>
+          <button onClick={() => setReadFor(null)} className="text-[12px] text-white/60 underline cursor-pointer">{A('لاحقاً', 'Later')}</button>
         </div>
       </div>,
       document.body,
@@ -140,28 +140,28 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
   if (howFor) {
     const hl = PRAYER_LABELS[howFor.prayer];
     const OPTIONS: { how: PrayerHow; icon: string; ar: string; en: string; color: string }[] = [
-      { how: 'jamaah', icon: '🕌', ar: 'في المسجد مع الجماعة', en: 'In the masjid, with the congregation', color: '#059B52' },
-      { how: 'ontime', icon: '⏰', ar: 'منفرداً في وقتها', en: 'Alone, on time', color: '#3B82F6' },
-      { how: 'late',   icon: '🐢', ar: 'متأخراً', en: 'Late', color: '#FAC775' },
+      { how: 'jamaah', icon: '🕌', ar: 'في المسجد مع الجماعة', en: 'In the masjid, with the congregation', color: 'acc' },
+      { how: 'ontime', icon: '⏰', ar: 'منفرداً في وقتها', en: 'Alone, on time', color: 'acc' },
+      { how: 'late',   icon: '🐢', ar: 'متأخراً', en: 'Late', color: 'gold' },
     ];
     return createPortal(
       <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true"
         dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-        <div className="w-full max-w-sm bg-[#0a0a0a] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-3 shadow-[0_-20px_60px_rgba(0,0,0,0.9)]">
+        <div className="w-full max-w-sm bg-[rgb(var(--panel))] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-3 shadow-[0_-20px_60px_rgba(0,0,0,0.9)]">
           <div className="text-center mb-1">
-            <div className="text-[12px] font-black text-[#059B52] mb-1">{A('تقبّل الله ✓', 'May Allah accept it ✓')}</div>
+            <div className="text-[12px] font-black text-[rgb(var(--acc))] mb-1">{A('تقبّل الله ✓', 'May Allah accept it ✓')}</div>
             <div className="font-black text-lg text-white">{A(`كيف صلّيت ${hl.ar}؟`, `How did you pray ${hl.en}?`)}</div>
           </div>
           {OPTIONS.map(o => (
             <button key={o.how} onClick={() => chooseHow(o.how)}
               className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-start cursor-pointer active:scale-[0.98] transition-transform"
-              style={{ background: `${o.color}14`, border: `1px solid ${o.color}55` }}>
+              style={{ background: `rgba(var(--${o.color}),.08)`, border: `1px solid rgba(var(--${o.color}),.33)` }}>
               <span className="text-2xl leading-none">{o.icon}</span>
               <span className="font-bold text-sm text-white">{A(o.ar, o.en)}</span>
             </button>
           ))}
           <button onClick={() => chooseHow(null)}
-            className="text-[12px] text-white/35 underline underline-offset-2 cursor-pointer text-center mt-1">
+            className="text-[12px] text-white/60 underline underline-offset-2 cursor-pointer text-center mt-1">
             {A('تخطَّ', 'Skip')}
           </button>
         </div>
@@ -180,18 +180,18 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
   return createPortal(
     <div className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" role="dialog" aria-modal="true"
       dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <div className="w-full max-w-sm bg-[#0a0a0a] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-4 shadow-[0_-20px_60px_rgba(0,0,0,0.9)]">
+      <div className="w-full max-w-sm bg-[rgb(var(--panel))] border border-white/10 rounded-3xl p-5 pb-6 flex flex-col gap-4 shadow-[0_-20px_60px_rgba(0,0,0,0.9)]">
         <div className="text-center">
           <div className="text-4xl mb-2">{EMOJI[current.prayer]}</div>
           <div className="font-black text-xl text-white">
             {A(`هل صلّيت ${label.ar}؟`, `Did you pray ${label.en}?`)}
           </div>
-          <div className="text-[12px] text-white/40 mt-1">
+          <div className="text-[12px] text-white/60 mt-1">
             {isYesterday ? A('أمس', 'Yesterday') + ' · ' : ''}
             {A('دخل وقتها', 'Prayer time was')} {N(fmtTime(current.at, lang === 'ar' ? 'ar' : 'en'))}
           </div>
           {remaining > 0 && (
-            <div className="text-[12px] text-white/30 mt-1">
+            <div className="text-[12px] text-white/60 mt-1">
               {A(remaining === 1 ? 'وصلاة أخرى بانتظار الإجابة' : remaining === 2 ? 'وصلاتان أخريان بانتظار الإجابة' : `و${N(remaining)} صلوات أخرى بانتظار الإجابة`,
                  `${remaining} more prayer${remaining > 1 ? 's' : ''} waiting`)}
             </div>
@@ -201,13 +201,13 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
         <div className="flex gap-3">
           <button onClick={() => answer('missed')}
             className="flex-1 py-4 rounded-2xl font-black text-base cursor-pointer active:scale-[0.97] transition-transform flex flex-col items-center gap-1"
-            style={{ background: 'rgba(226,75,74,0.12)', border: '1px solid rgba(226,75,74,0.4)', color: '#E24B4A' }}>
+            style={{ background: 'rgba(var(--bad),0.12)', border: '1px solid rgba(var(--bad),0.4)', color: 'rgb(var(--bad))' }}>
             <span className="text-2xl leading-none">✕</span>
             {A('لا', 'No')}
           </button>
           <button onClick={() => answer('prayed')}
             className="flex-1 py-4 rounded-2xl font-black text-base cursor-pointer active:scale-[0.97] transition-transform flex flex-col items-center gap-1"
-            style={{ background: '#059B52', color: '#fff', boxShadow: '0 6px 24px rgba(5,155,82,0.35)' }}>
+            style={{ background: 'rgb(var(--acc))', color: '#fff', boxShadow: '0 6px 24px rgba(var(--acc),0.35)' }}>
             <span className="text-2xl leading-none">✓</span>
             {A('نعم، صلّيت', 'Yes, I prayed')}
           </button>
@@ -215,18 +215,18 @@ export const PrayerCheckIn: React.FC<Props> = ({ state, onChangeState }) => {
 
         {lockedNow && (
           <div className="text-[12px] font-bold text-center rounded-xl px-3 py-2 -mt-1"
-            style={{ background: 'rgba(5,155,82,0.1)', color: '#059B52', border: '1px solid rgba(5,155,82,0.3)' }}>
+            style={{ background: 'rgba(var(--acc),0.1)', color: 'rgb(var(--acc))', border: '1px solid rgba(var(--acc),0.3)' }}>
             🔒 {A('تطبيقاتك مقفلة حتى تجيب بـ«نعم» أو ينتهي وقت الصلاة.', 'Your apps stay locked until you answer Yes, or the prayer time ends.')}
           </div>
         )}
 
-        <div className="text-[12px] text-white/30 text-center leading-relaxed -mt-1">
+        <div className="text-[12px] text-white/60 text-center leading-relaxed -mt-1">
           {A('"لا" تضيفها إلى صلوات القضاء — يمكنك تغيير الإجابة من متتبّع الصلاة.',
              '"No" adds it to your Qada (make-up) list — you can change it later in the Salah tracker.')}
         </div>
 
         <button onClick={askLater}
-          className="text-[12px] text-white/35 underline underline-offset-2 cursor-pointer text-center -mt-1">
+          className="text-[12px] text-white/60 underline underline-offset-2 cursor-pointer text-center -mt-1">
           {A('ذكّرني بعد ٣٠ دقيقة', 'Ask me in 30 minutes')}
         </button>
       </div>

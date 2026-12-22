@@ -72,7 +72,7 @@ const LEGEND = [7, 8, 9, 10, 11, 12, 13, 14, 3, 4, 5, 6, 0, 1, 2];
 const PALETTE: Record<Bg, { page: string; ink: string; sub: string; bar: string; barInk: string; chip: string; hl: string; line: string; card: string }> = {
   light: { page: '#F4F9F1', ink: '#101410', sub: '#4b5a4d', bar: '#9CC5A4', barInk: '#0c2415', chip: '#B9DDB0', hl: 'rgba(110,165,95,.26)', line: 'rgba(0,0,0,.12)', card: '#fff' },
   sepia: { page: '#F6ECD5', ink: '#2b2115', sub: '#6b5a41', bar: '#D9C39A', barInk: '#2b2115', chip: '#EBDDB9', hl: 'rgba(170,130,60,.26)', line: 'rgba(0,0,0,.14)', card: '#FFF9EA' },
-  dark:  { page: '#0d1117', ink: '#F2F4F3', sub: 'rgba(255,255,255,.6)', bar: '#12301F', barInk: '#fff', chip: '#1D4A30', hl: 'rgba(5,155,82,.3)', line: 'rgba(255,255,255,.12)', card: '#161c24' },
+  dark:  { page: '#0d1117', ink: '#F2F4F3', sub: 'rgba(255,255,255,.6)', bar: '#12301F', barInk: '#fff', chip: '#1D4A30', hl: 'rgba(var(--acc),.3)', line: 'rgba(255,255,255,.12)', card: '#161c24' },
 };
 
 const DEFAULTS: Settings = { theme: 'tajweed', size: 15, bg: 'sepia', translation: false, hifz: false, awake: false };
@@ -186,7 +186,7 @@ const Sheet: React.FC<{ title: string; onClose: () => void; pal: typeof PALETTE.
     <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: pal.page, color: pal.ink, borderRadius: full ? 0 : '18px 18px 0 0',
         height: full ? '100%' : undefined, maxHeight: full ? '100%' : '82%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', background: full ? '#0A6444' : 'transparent', color: full ? '#fff' : pal.ink,
+        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', background: full ? 'rgb(var(--acc-d))' : 'transparent', color: full ? '#fff' : pal.ink,
           borderBottom: `1px solid ${pal.line}`, flexShrink: 0 }}>
           <span style={{ flex: 1, fontWeight: 900, fontSize: 16 }}>{title}</span>
           <button onClick={onClose} aria-label="close" style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 20, cursor: 'pointer', padding: '2px 8px' }}>✕</button>
@@ -628,7 +628,7 @@ export const QuranReader: React.FC<{
     .qr-flow{direction:rtl;text-align:justify;text-align-last:center;font-size:var(--qfs);line-height:${st.theme === 'indopak' ? 2.35 : 2.05};word-spacing:.06em}
     .qr .qa{border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
     .qr .qa.sel{background:${pal.hl}}
-    .qr .qa.play{background:${pal.hl};box-shadow:0 0 0 1px ${st.bg === 'dark' ? '#059B52' : '#6ea55f'} inset}
+    .qr .qa.play{background:${pal.hl};box-shadow:0 0 0 1px ${st.bg === 'dark' ? 'rgb(var(--acc))' : '#6ea55f'} inset}
     .qr-title{text-align:center;margin:22px 0 4px}
     .qr-title-ar{font-family:'Amiri Quran','KFGQPC Hafs',serif;font-size:calc(var(--qfs) * 1.25);line-height:1.9;direction:rtl;font-weight:700}
     .qr-title-en{font-family:system-ui,sans-serif;font-size:12px;color:${pal.sub};letter-spacing:.02em}
@@ -645,7 +645,7 @@ export const QuranReader: React.FC<{
   // ── UI bits ──
   const chip: React.CSSProperties = { background: pal.chip, color: pal.barInk, border: `1.5px solid ${st.bg === 'dark' ? '#2f7a4d' : '#6FA341'}`, borderRadius: 9,
     padding: '6px 12px', fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 };
-  const round = (active = false): React.CSSProperties => ({ width: 46, height: 46, borderRadius: '50%', background: active ? '#3FA860' : '#fff', border: '2px solid rgba(255,255,255,.9)',
+  const round = (active = false): React.CSSProperties => ({ width: 46, height: 46, borderRadius: '50%', background: active ? 'rgb(var(--acc))' : '#fff', border: '2px solid rgba(255,255,255,.9)',
     boxShadow: '0 1px 4px rgba(0,0,0,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, fontWeight: 800, color: active ? '#fff' : '#2f8a48', flexShrink: 0 });
   const Tool: React.FC<{ icon: string; label: string; onClick: () => void; active?: boolean }> = ({ icon, label, onClick, active }) => (
     <button onClick={onClick} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
@@ -665,10 +665,10 @@ export const QuranReader: React.FC<{
   const listBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: pal.card, color: pal.ink, border: `1px solid ${pal.line}`,
     borderRadius: 12, padding: '10px 12px', marginBottom: 8, cursor: 'pointer', textAlign: 'start' };
   const pill = (on: boolean): React.CSSProperties => ({ padding: '7px 14px', borderRadius: 20, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-    background: on ? '#059B52' : pal.card, color: on ? '#fff' : pal.ink, border: `1px solid ${on ? '#059B52' : pal.line}` });
+    background: on ? 'rgb(var(--acc))' : pal.card, color: on ? '#fff' : pal.ink, border: `1px solid ${on ? 'rgb(var(--acc))' : pal.line}` });
   const Toggle: React.FC<{ on: boolean; label: string; onClick: () => void }> = ({ on, label, onClick }) => (
     <button onClick={onClick} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: pal.ink }}>
-      <span style={{ width: 50, height: 28, borderRadius: 20, background: on ? '#059B52' : 'rgba(128,128,128,.3)', position: 'relative', transition: 'background .15s' }}>
+      <span style={{ width: 50, height: 28, borderRadius: 20, background: on ? 'rgb(var(--acc))' : 'rgba(128,128,128,.3)', position: 'relative', transition: 'background .15s' }}>
         <span style={{ position: 'absolute', top: 3, left: on ? 25 : 3, width: 22, height: 22, borderRadius: '50%', background: '#fff', transition: 'left .15s', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
       </span>
       <span style={{ fontSize: 12, fontWeight: 600, textAlign: 'center' }}>{label}</span>
@@ -722,7 +722,7 @@ export const QuranReader: React.FC<{
       <div ref={scrollRef} className="qr" onScroll={handleScroll} onClick={onTap} onContextMenu={onLong}
         style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 120 }}>
         {!ready && <div style={{ textAlign: 'center', padding: 60 }}>
-          <span style={{ display: 'inline-block', width: 26, height: 26, borderRadius: '50%', border: '3px solid rgba(5,155,82,.25)', borderTopColor: '#059B52', animation: 'qrSpin .8s linear infinite' }} />
+          <span style={{ display: 'inline-block', width: 26, height: 26, borderRadius: '50%', border: '3px solid rgba(var(--acc),.25)', borderTopColor: 'rgb(var(--acc))', animation: 'qrSpin .8s linear infinite' }} />
         </div>}
         {ready && ids[0] > 1 && (
           <div style={{ textAlign: 'center', padding: '10px 0 0' }}>
@@ -762,9 +762,9 @@ export const QuranReader: React.FC<{
             <button onClick={stopAudio} aria-label="stop" style={{ background: 'none', border: '2px solid #fff', borderRadius: '50%', width: 28, height: 28, color: '#fff', fontSize: 13, cursor: 'pointer' }}>✕</button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around' }}>
-            <button onClick={() => setRepeat((r) => (r === 1 ? 2 : r === 2 ? 3 : r === 3 ? 5 : 1))} style={{ background: 'none', border: 'none', color: repeat > 1 ? '#3FA860' : '#fff', fontSize: 15, fontWeight: 800, cursor: 'pointer', minWidth: 44 }}>🔁{repeat > 1 ? `×${repeat}` : ''}</button>
+            <button onClick={() => setRepeat((r) => (r === 1 ? 2 : r === 2 ? 3 : r === 3 ? 5 : 1))} style={{ background: 'none', border: 'none', color: repeat > 1 ? 'rgb(var(--acc))' : '#fff', fontSize: 15, fontWeight: 800, cursor: 'pointer', minWidth: 44 }}>🔁{repeat > 1 ? `×${repeat}` : ''}</button>
             <button onClick={() => step(-1)} disabled={reciter.mode !== 'ayah'} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 22, cursor: 'pointer', opacity: reciter.mode === 'ayah' ? 1 : .3 }}>⏮</button>
-            <button onClick={togglePlay} style={{ width: 52, height: 52, borderRadius: '50%', background: '#fff', border: 'none', color: '#3FA860', fontSize: 24, cursor: 'pointer' }}>{busy ? '…' : paused ? '▶' : '⏸'}</button>
+            <button onClick={togglePlay} style={{ width: 52, height: 52, borderRadius: '50%', background: '#fff', border: 'none', color: 'rgb(var(--acc))', fontSize: 24, cursor: 'pointer' }}>{busy ? '…' : paused ? '▶' : '⏸'}</button>
             <button onClick={() => step(1)} disabled={reciter.mode !== 'ayah'} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 22, cursor: 'pointer', opacity: reciter.mode === 'ayah' ? 1 : .3 }}>⏭</button>
             <button onClick={cycleRate} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 17, fontWeight: 800, cursor: 'pointer', minWidth: 44 }}>{rate}x</button>
           </div>
@@ -821,8 +821,8 @@ export const QuranReader: React.FC<{
               return (
                 <button key={t.id} onClick={() => { const p = cur; update({ theme: t.id }); pendingJump.current = p; setIds((l) => [...l]); }}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: 10, cursor: 'pointer', textAlign: 'start',
-                    background: on ? 'rgba(5,155,82,.1)' : 'transparent', border: 'none', borderBottom: `1px solid ${pal.line}`, color: pal.ink }}>
-                  <span style={{ flex: '0 0 46%', minWidth: 0, height: 62, borderRadius: 14, border: `${on ? 2 : 1}px solid ${on ? '#059B52' : pal.line}`, background: st.bg === 'dark' ? '#0d1117' : '#fff',
+                    background: on ? 'rgba(var(--acc),.1)' : 'transparent', border: 'none', borderBottom: `1px solid ${pal.line}`, color: pal.ink }}>
+                  <span style={{ flex: '0 0 46%', minWidth: 0, height: 62, borderRadius: 14, border: `${on ? 2 : 1}px solid ${on ? 'rgb(var(--acc))' : pal.line}`, background: st.bg === 'dark' ? '#0d1117' : '#fff',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', direction: 'rtl', fontFamily: FONT[t.id], fontSize: 21, whiteSpace: 'nowrap', padding: '0 6px' }}
                     className="qr" >
                     <span>{sampleFor(t.id) ?? '…'}</span>
@@ -831,7 +831,7 @@ export const QuranReader: React.FC<{
                     <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>{A(t.ar, t.en)}</span>
                     <span style={{ display: 'block', fontSize: 13, color: pal.sub }}>{A(t.subAr, t.subEn)}</span>
                   </span>
-                  {on && <span style={{ color: '#059B52', fontSize: 20, fontWeight: 900 }}>✓</span>}
+                  {on && <span style={{ color: 'rgb(var(--acc))', fontSize: 20, fontWeight: 900 }}>✓</span>}
                 </button>
               );
             })}
@@ -848,7 +848,7 @@ export const QuranReader: React.FC<{
               <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{A('حجم الخط', 'Text size')}</span>
               <span style={{ fontSize: 13, color: pal.sub }}>{N(st.size)}</span>
             </div>
-            <input type="range" min={MIN_SIZE} max={MAX_SIZE} value={st.size} onChange={(e) => update({ size: +e.target.value })} style={{ width: '100%', accentColor: '#059B52' }} />
+            <input type="range" min={MIN_SIZE} max={MAX_SIZE} value={st.size} onChange={(e) => update({ size: +e.target.value })} style={{ width: '100%', accentColor: 'rgb(var(--acc))' }} />
             <div style={{ fontSize: 12, color: pal.sub, marginTop: 6 }}>{A('أو قرّب وبعّد بإصبعين داخل القراءة.', 'Or pinch with two fingers while reading.')}</div>
           </div>
 
@@ -857,7 +857,7 @@ export const QuranReader: React.FC<{
             <div style={{ display: 'flex', gap: 10 }}>
               {(['light', 'sepia', 'dark'] as Bg[]).map((b) => (
                 <button key={b} onClick={() => update({ bg: b })} style={{ flex: 1, padding: '12px 0', borderRadius: 12, cursor: 'pointer', fontSize: 13, fontWeight: 700,
-                  background: PALETTE[b].page, color: PALETTE[b].ink, border: `2px solid ${st.bg === b ? '#059B52' : PALETTE[b].line}` }}>
+                  background: PALETTE[b].page, color: PALETTE[b].ink, border: `2px solid ${st.bg === b ? 'rgb(var(--acc))' : PALETTE[b].line}` }}>
                   {b === 'light' ? A('فاتح', 'Light') : b === 'sepia' ? A('ورقي', 'Sepia') : A('داكن', 'Dark')}
                 </button>
               ))}
@@ -875,7 +875,7 @@ export const QuranReader: React.FC<{
       {panel === 'legend' && (
         <Sheet title={A('ألوان التجويد', 'Tajweed colours')} onClose={() => setPanel(null)} pal={pal}>
           {st.theme !== 'tajweed' && (
-            <button onClick={() => { const p = cur; update({ theme: 'tajweed' }); pendingJump.current = p; setIds((l) => [...l]); }} style={{ ...listBtn, justifyContent: 'center', background: '#059B52', color: '#fff', fontWeight: 800 }}>
+            <button onClick={() => { const p = cur; update({ theme: 'tajweed' }); pendingJump.current = p; setIds((l) => [...l]); }} style={{ ...listBtn, justifyContent: 'center', background: 'rgb(var(--acc))', color: '#fff', fontWeight: 800 }}>
               {A('تفعيل مصحف التجويد', 'Switch to Mushaf Tajweed')}
             </button>
           )}
@@ -931,8 +931,8 @@ export const QuranReader: React.FC<{
               </div>
               {SURAHS.map((s) => (
                 <button key={s.id} onClick={() => setGotoSurah(s.id)} onDoubleClick={() => goTo({ s: s.id, a: 1 })}
-                  style={{ ...listBtn, borderColor: gotoSurah === s.id ? '#059B52' : pal.line, background: gotoSurah === s.id ? 'rgba(5,155,82,.1)' : pal.card }}>
-                  <span style={{ width: 30, fontWeight: 800, color: '#059B52' }}>{N(s.id)}</span>
+                  style={{ ...listBtn, borderColor: gotoSurah === s.id ? 'rgb(var(--acc))' : pal.line, background: gotoSurah === s.id ? 'rgba(var(--acc),.1)' : pal.card }}>
+                  <span style={{ width: 30, fontWeight: 800, color: 'rgb(var(--acc))' }}>{N(s.id)}</span>
                   <span style={{ flex: 1 }}>{s.transliteration}<span style={{ display: 'block', fontSize: 12, color: pal.sub }}>{N(s.total_verses)} {A('آية', 'ayahs')}</span></span>
                   <span style={{ fontFamily: "'Amiri Quran', serif", fontSize: 18 }}>{s.name}</span>
                 </button>
@@ -942,7 +942,7 @@ export const QuranReader: React.FC<{
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {JUZ.map(([s, a], i) => (
                 <button key={i} onClick={() => goTo({ s, a })} style={{ ...listBtn, marginBottom: 0, flexDirection: 'column', gap: 2, alignItems: 'center',
-                  borderColor: juzOf(cur) === i + 1 ? '#059B52' : pal.line }}>
+                  borderColor: juzOf(cur) === i + 1 ? 'rgb(var(--acc))' : pal.line }}>
                   <b>{A('الجزء', 'Juz')} {N(i + 1)}</b>
                   <span style={{ fontSize: 12, color: pal.sub }}>{surahName(s)} {N(a)}</span>
                 </button>
@@ -966,7 +966,7 @@ export const QuranReader: React.FC<{
             const v = verse(p)!;
             return (
               <button key={keyOf(p.s, p.a)} onClick={() => goTo(p)} style={{ ...listBtn, flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
-                <b style={{ fontSize: 13, color: '#059B52' }}>{refLabel(p)}</b>
+                <b style={{ fontSize: 13, color: 'rgb(var(--acc))' }}>{refLabel(p)}</b>
                 <span style={{ fontFamily: FONT.mushaf, direction: 'rtl', textAlign: 'right', fontSize: 19, lineHeight: 1.9 }}>{v.a}</span>
                 <span style={{ fontSize: 13, color: pal.sub }}>{v.t}</span>
               </button>
@@ -993,7 +993,7 @@ export const QuranReader: React.FC<{
           <div style={{ fontFamily: FONT.mushaf, direction: 'rtl', textAlign: 'right', fontSize: 22, lineHeight: 2, marginBottom: 10 }}>{verse(tafsir.p)?.a}</div>
           <div style={{ fontSize: 13.5, color: pal.sub, marginBottom: 12, paddingBottom: 12, borderBottom: `1px solid ${pal.line}` }}>{verse(tafsir.p)?.t}</div>
           <button style={{ ...listBtn, justifyContent: 'space-between' }} onClick={() => askTafsir(tafsir.p)}>
-            <b style={{ color: '#059B52' }}>{tafsirMeta ? `${tafsirMeta.name} · ${tafsirMeta.lang}` : A('اختر تفسيراً', 'Choose a tafsir')}</b>
+            <b style={{ color: 'rgb(var(--acc))' }}>{tafsirMeta ? `${tafsirMeta.name} · ${tafsirMeta.lang}` : A('اختر تفسيراً', 'Choose a tafsir')}</b>
             <span style={{ fontSize: 12, color: pal.sub }}>{A('تغيير', 'Change')} ›</span>
           </button>
           {!tafsirSlug ? null : tafsir.text === null ? (
@@ -1012,7 +1012,7 @@ export const QuranReader: React.FC<{
       {panel === 'audio' && (
         <Sheet title={A('إعدادات التلاوة', 'Recitation settings')} onClose={() => setPanel(null)} pal={pal}>
           <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>{A('التوقف بين الآيات', 'Aya delay')} · {delay ? `${N(delay)} ${A('ث', 's')}` : A('بدون', 'No delay')}</div>
-          <input type="range" min={0} max={10} value={delay} onChange={(e) => setDelay(+e.target.value)} style={{ width: '100%', accentColor: '#059B52', marginBottom: 14 }} />
+          <input type="range" min={0} max={10} value={delay} onChange={(e) => setDelay(+e.target.value)} style={{ width: '100%', accentColor: 'rgb(var(--acc))', marginBottom: 14 }} />
           <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 6 }}>{A('تكرار كل آية', 'Repeat each ayah')}</div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
             {[1, 2, 3, 5].map((n) => <button key={n} style={pill(repeat === n)} onClick={() => setRepeat(n)}>×{N(n)}</button>)}

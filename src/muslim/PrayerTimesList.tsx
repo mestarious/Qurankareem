@@ -14,7 +14,7 @@ import {
 } from './prayer';
 import { startAlarmChime, stopAlarmChime } from '../utils/audio';
 
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 
 const PRAYER_ICONS: Record<PrayerKey, string> = {
   fajr: '🌙', sunrise: '🌅', dhuhr: '☀️', asr: '🌤️', maghrib: '🌆', isha: '🌃',
@@ -155,7 +155,7 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
     <div>
       {/* ─── PRAYER TIMES — horizontal strip ─── */}
       <div style={{ fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.08em',
-        color: 'rgba(255,255,255,0.28)', marginBottom: 8 }}>
+        color: 'rgba(var(--fg),.6)', marginBottom: 8 }}>
         {A('أوقات الصلاة', 'Prayer Times')}
       </div>
       <div style={{ display: 'flex', gap: 9, overflowX: 'auto', paddingBottom: 4,
@@ -174,23 +174,23 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
             <div key={key} ref={(el) => { cardRefs.current[key] = el; }} style={{
               flex: '0 0 auto', width: 78, borderRadius: 18, padding: '12px 6px 10px',
               textAlign: 'center',
-              background: isNext ? `${GREEN}1A` : 'rgba(255,255,255,0.04)',
-              border: `1px solid ${isNext ? GREEN + '55' : 'rgba(255,255,255,0.07)'}`,
+              background: isNext ? `rgba(var(--acc),0.1)` : 'rgb(var(--card))',
+              border: `1px solid ${isNext ? 'rgba(var(--acc),0.33)' : 'rgba(var(--fg),0.07)'}`,
             }}>
               {/* Icon */}
               <div style={{ fontSize: 21 }}>{PRAYER_ICONS[key]}</div>
               {/* Name */}
               <div style={{ fontSize: 12, fontWeight: 700, marginTop: 6,
-                color: isNext ? '#fff' : 'rgba(255,255,255,0.85)' }}>
+                color: isNext ? 'rgb(var(--fg))' : 'rgba(var(--fg),0.85)' }}>
                 {PRAYER_LABELS[key][lang === 'ar' ? 'ar' : 'en']}
               </div>
               {/* Time */}
               <div style={{ fontSize: 12, fontWeight: 800, marginTop: 3,
-                color: isNext ? '#22c55e' : 'rgba(255,255,255,0.75)' }}>
+                color: isNext ? 'rgb(var(--acc2))' : 'rgba(var(--fg),0.75)' }}>
                 {pTime ? fmtTime(pTime, lang === 'ar' ? 'ar' : 'en', state.muslim?.coords?.tz) : '—'}
               </div>
               {isNext && (
-                <div style={{ fontSize: 12, fontWeight: 800, color: '#22c55e',
+                <div style={{ fontSize: 12, fontWeight: 800, color: 'rgb(var(--acc2))',
                   textTransform: 'uppercase', letterSpacing: .5, marginTop: 2 }}>
                   {A('التالي', 'next')}
                 </div>
@@ -198,14 +198,14 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
               {/* Bell + checkbox footer */}
               {isReminder ? (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                  marginTop: 9, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                  marginTop: 9, paddingTop: 8, borderTop: '1px solid rgba(var(--fg),0.08)' }}>
                   <button
                     onClick={() => setNotifSheetPrayer(key)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'center',
                       width: 26, height: 22, borderRadius: 7, cursor: 'pointer', padding: 0,
                       fontSize: 12, lineHeight: 1,
-                      background: prayerOn ? 'rgba(250,199,117,0.18)' : 'rgba(255,255,255,0.06)',
-                      border: `1px solid ${prayerOn ? 'rgba(250,199,117,0.55)' : 'rgba(255,255,255,0.16)'}` }}
+                      background: prayerOn ? 'rgba(var(--gold),0.18)' : 'rgba(var(--fg),0.06)',
+                      border: `1px solid ${prayerOn ? 'rgba(var(--gold),0.55)' : 'rgba(var(--fg),0.16)'}` }}
                     aria-label={`${PRAYER_LABELS[key].en} notification settings`}
                   >
                     {prayerOn ? '🔔' : '🔕'}
@@ -214,7 +214,7 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
                     <button
                       onClick={() => togglePrayerCheck(key)}
                       style={{ width: 19, height: 19, borderRadius: 6, padding: 0, cursor: 'pointer',
-                        border: `2px solid ${isChecked ? GREEN : 'rgba(255,255,255,0.25)'}`,
+                        border: `2px solid ${isChecked ? GREEN : 'rgba(var(--fg),0.25)'}`,
                         background: isChecked ? GREEN : 'transparent',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         color: '#fff', fontSize: 12, fontWeight: 900 }}>
@@ -223,7 +223,7 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
                   )}
                 </div>
               ) : (
-                <div style={{ marginTop: 9, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.08)',
+                <div style={{ marginTop: 9, paddingTop: 8, borderTop: '1px solid rgba(var(--fg),0.08)',
                   height: 19, visibility: 'hidden' }} />
               )}
             </div>
@@ -233,22 +233,22 @@ export const PrayerTimesList: React.FC<Props> = ({ state, onChangeState, lang, h
 
       {/* No-location nudge (compact, below prayer list) */}
       {!state.muslim?.coords && !hideNoLocationNudge && (
-        <div style={{ margin: '0 0 10px', border: '1px dashed rgba(255,255,255,0.10)',
+        <div style={{ margin: '0 0 10px', border: '1px dashed rgba(var(--fg),0.10)',
           borderRadius: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 22, flexShrink: 0 }}>📍</span>
           <div style={{ flex: 1 }}>
-            <div style={{ color: 'rgba(255,255,255,0.70)', fontWeight: 800, fontSize: 12 }}>
+            <div style={{ color: 'rgba(var(--fg),0.70)', fontWeight: 800, fontSize: 12 }}>
               {A('مكانك غير محدد', 'Location not set')}
             </div>
-            <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12, fontWeight: 600, marginTop: 2 }}>
+            <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 600, marginTop: 2 }}>
               {A('حدّد موقعك للمواقيت الدقيقة', 'Set your location for accurate times')}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
             <button
               onClick={() => setCityOpen(true)}
-              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)',
-                borderRadius: 10, color: '#fff', fontWeight: 800, fontSize: 12, padding: '7px 12px', cursor: 'pointer' }}>
+              style={{ background: 'rgba(var(--fg),0.08)', border: '1px solid rgba(var(--fg),0.15)',
+                borderRadius: 10, color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 12, padding: '7px 12px', cursor: 'pointer' }}>
               🔍 {A('مدينة', 'City')}
             </button>
             <button
@@ -299,7 +299,7 @@ const Toggle: React.FC<{ on: boolean; onChange: () => void }> = ({ on, onChange 
     onClick={onChange}
     style={{
       width: 46, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer',
-      background: on ? GREEN : 'rgba(255,255,255,0.15)', position: 'relative',
+      background: on ? GREEN : 'rgba(var(--fg),0.15)', position: 'relative',
       flexShrink: 0, transition: 'background 0.2s', padding: 0,
     }}
   >
@@ -313,11 +313,11 @@ const Toggle: React.FC<{ on: boolean; onChange: () => void }> = ({ on, onChange 
 // Shared "grouped list" styles so the sheet reads as connected sections
 // instead of scattered floating cards.
 const SECTION_LABEL: React.CSSProperties = {
-  color: 'rgba(255,255,255,0.4)', fontSize: 12, fontWeight: 800,
+  color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 800,
   textTransform: 'uppercase', letterSpacing: '.06em', margin: '16px 4px 8px',
 };
 const GROUP_CARD: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
+  background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),0.07)',
   borderRadius: 14, overflow: 'hidden',
 };
 
@@ -423,25 +423,25 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
         justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,0.65)' }}
       onClick={(e) => { if (e.target === e.currentTarget) { stopPreview(); onClose(); } }}
     >
-      <div style={{ background: '#111', borderRadius: 20,
+      <div style={{ background: 'rgb(var(--panel))', borderRadius: 20,
         maxHeight: '88vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
         {/* Handle */}
-        <div style={{ width: 36, height: 4, borderRadius: 9999, background: 'rgba(255,255,255,0.15)',
+        <div style={{ width: 36, height: 4, borderRadius: 9999, background: 'rgba(var(--fg),0.15)',
           margin: '12px auto 0', flexShrink: 0 }} />
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px',
-          borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
+          borderBottom: '1px solid rgba(var(--fg),0.08)', flexShrink: 0 }}>
           <span style={{ fontSize: 18, marginRight: 8 }}>🔔</span>
-          <span style={{ color: '#fff', fontWeight: 900, fontSize: 16, flex: 1 }}>
+          <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 16, flex: 1 }}>
             {A('إشعارات الصلاة', 'Prayer Notifications')}
           </span>
           <button
             onClick={() => { stopPreview(); onClose(); }}
-            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)',
+            style={{ background: 'rgba(var(--fg),0.08)', border: '1px solid rgba(var(--fg),0.12)',
               borderRadius: 10, width: 30, height: 30, cursor: 'pointer',
-              color: 'rgba(255,255,255,0.6)', fontSize: 15,
+              color: 'rgba(var(--fg),0.6)', fontSize: 15,
               display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             ✕
           </button>
@@ -457,13 +457,13 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               const on = prayerOn(key);
               return (
                 <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
-                  borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.06)' }}>
+                  borderTop: i === 0 ? 'none' : '1px solid rgba(var(--fg),0.06)' }}>
                   <span style={{ fontSize: 18, flexShrink: 0, width: 22, textAlign: 'center' }}>{PRAYER_ICONS[key]}</span>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                    <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>
+                    <span style={{ color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 14 }}>
                       {PRAYER_LABELS[key][lang === 'ar' ? 'ar' : 'en']}
                     </span>
-                    <span style={{ color: 'rgba(255,255,255,0.35)', fontSize: 12 }}>
+                    <span style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12 }}>
                       {PRAYER_LABELS[key][lang === 'ar' ? 'en' : 'ar']}
                     </span>
                   </div>
@@ -478,11 +478,11 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
           <div style={{ ...GROUP_CARD, padding: '0 14px' }}>
             {/* Silent — a toggle: ON = no sound, OFF = the selected adhan plays */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 4px',
-              borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ fontSize: 18, flexShrink: 0, color: isSilent ? GREEN : 'rgba(255,255,255,0.5)' }}>🔕</span>
+              borderBottom: '1px solid rgba(var(--fg),0.05)' }}>
+              <span style={{ fontSize: 18, flexShrink: 0, color: isSilent ? 'rgb(var(--acc2))' : 'rgba(var(--fg),.6)' }}>🔕</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ color: '#fff', fontWeight: isSilent ? 800 : 700, fontSize: 14 }}>{A('صامت', 'Silent')}</div>
-                <div style={{ color: 'rgba(255,255,255,0.38)', fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: 'rgb(var(--fg))', fontWeight: isSilent ? 800 : 700, fontSize: 14 }}>{A('صامت', 'Silent')}</div>
+                <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 2 }}>
                   {A('إشعار بدون صوت أذان', 'Notification with no adhan sound')}
                 </div>
               </div>
@@ -498,7 +498,7 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               />
             ))}
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, margin: '8px 4px 0' }}>
+          <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', lineHeight: 1.5, margin: '8px 4px 0' }}>
             🌙 {A('الفجر يستخدم أذان الفجر الخاص (مع التثويب) دائماً.',
               'Fajr always uses its dedicated Fajr adhan (with Tathwīb).')}
           </div>
@@ -513,9 +513,9 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
                 onChange={(e) => setAdhanVol(Number((e.target as HTMLInputElement).value))}
                 style={{ flex: 1, accentColor: GREEN, cursor: 'pointer' }}
               />
-              <span style={{ width: 40, textAlign: 'right', color: '#fff', fontWeight: 800, fontSize: 13 }}>{adhanVolume}%</span>
+              <span style={{ width: 40, textAlign: 'right', color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 13 }}>{adhanVolume}%</span>
             </div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, marginTop: 8 }}>
+            <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', lineHeight: 1.5, marginTop: 8 }}>
               {A('لإيقاف الأذان: اضغط أي زر جانبي (الصوت أو التشغيل)، أو زر «إيقاف».',
                 'To silence the adhan, press any side button (volume or power) or tap Stop.')}
             </div>
@@ -529,8 +529,8 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               return (
                 <button key={o.n} onClick={() => setPreAdhan(o.n)}
                   style={{ flex: 1, padding: '9px 0', borderRadius: 10, cursor: 'pointer',
-                    border: `1px solid ${sel ? GREEN : 'rgba(255,255,255,0.1)'}`,
-                    background: sel ? `${GREEN}22` : 'transparent', color: sel ? '#fff' : 'rgba(255,255,255,0.5)',
+                    border: `1px solid ${sel ? GREEN : 'rgba(var(--fg),0.1)'}`,
+                    background: sel ? `rgba(var(--acc),0.13)` : 'transparent', color: sel ? 'rgb(var(--fg))' : 'rgba(var(--fg),.6)',
                     fontWeight: 800, fontSize: 12 }}>
                   {o.l}
                 </button>
@@ -543,7 +543,7 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
           <div style={{ ...GROUP_CARD, display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px' }}>
             <span style={{ fontSize: 18, flexShrink: 0, width: 22, textAlign: 'center' }}>📳</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{A('اهتزاز الإشعار', 'Vibrate on adhan')}</div>
+              <div style={{ color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 14 }}>{A('اهتزاز الإشعار', 'Vibrate on adhan')}</div>
             </div>
             <Toggle on={vibrate} onChange={() => setVibrate(!vibrate)} />
           </div>
@@ -559,9 +559,9 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               const on = extra[row.key] === true;
               return (
                 <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px',
-                  borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.06)' }}>
+                  borderTop: i === 0 ? 'none' : '1px solid rgba(var(--fg),0.06)' }}>
                   <span style={{ fontSize: 18, flexShrink: 0, width: 22, textAlign: 'center' }}>{row.icon}</span>
-                  <div style={{ flex: 1, minWidth: 0, color: '#fff', fontWeight: 700, fontSize: 13.5 }}>
+                  <div style={{ flex: 1, minWidth: 0, color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 13.5 }}>
                     {A(row.ar, row.en)}
                   </div>
                   <Toggle on={on} onChange={() => setExtra(row.key, !on)} />
@@ -569,7 +569,7 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               );
             })}
           </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, margin: '8px 4px 0' }}>
+          <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', lineHeight: 1.5, margin: '8px 4px 0' }}>
             {A('تنبيهات منبّهة (تهتز وترن حتى تُغلقها) محسوبة من مواقيتك.',
               'Full wake alarms (ring until dismissed), computed from your prayer times.')}
           </div>
@@ -584,11 +584,11 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               setTimeout(() => setTestMsg(''), 6000);
             }}
             style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              background: `${GREEN}18`, border: `1px solid ${GREEN}55`, borderRadius: 14,
-              padding: '13px 14px', cursor: 'pointer', color: '#fff', fontWeight: 800, fontSize: 14 }}>
+              background: `rgba(var(--acc),0.09)`, border: `1px solid rgba(var(--acc),0.33)`, borderRadius: 14,
+              padding: '13px 14px', cursor: 'pointer', color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 14 }}>
             🔔 {A('تشغيل الأذان الآن (تجربة)', 'Test adhan now')}
           </button>
-          <div style={{ fontSize: 12, color: testMsg ? GREEN : 'rgba(255,255,255,0.42)',
+          <div style={{ fontSize: 12, color: testMsg ? 'rgb(var(--acc2))' : 'rgba(var(--fg),.6)',
             lineHeight: 1.5, margin: '8px 4px 0', minHeight: 14 }}>
             {testMsg || A('يُشغّل الأذان خلال ~5 ثوانٍ عبر نفس مسار وقت الصلاة — دون انتظار.',
               'Plays the adhan in ~5s via the exact prayer-time path — no waiting.')}
@@ -603,8 +603,8 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
                 { ok: health.battery, en: 'Battery not restricted', ar: 'لا قيود على البطارية' },
               ].map((h) => (
                 <div key={h.en} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0' }}>
-                  <span style={{ fontSize: 14, color: h.ok ? GREEN : '#E0A33E' }}>{h.ok ? '✓' : '⚠'}</span>
-                  <span style={{ flex: 1, fontSize: 12.5, color: h.ok ? 'rgba(255,255,255,0.85)' : '#E0A33E', fontWeight: 600 }}>{A(h.ar, h.en)}</span>
+                  <span style={{ fontSize: 14, color: h.ok ? 'rgb(var(--acc2))' : 'rgb(var(--gold))' }}>{h.ok ? '✓' : '⚠'}</span>
+                  <span style={{ flex: 1, fontSize: 12.5, color: h.ok ? 'rgba(var(--fg),0.85)' : 'rgb(var(--gold))', fontWeight: 600 }}>{A(h.ar, h.en)}</span>
                 </div>
               ))}
             </div>
@@ -612,11 +612,11 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
           <button
             onClick={openReliability}
             style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14,
-              padding: '12px 14px', cursor: 'pointer', color: '#fff', fontWeight: 700, fontSize: 13 }}>
+              background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),0.12)', borderRadius: 14,
+              padding: '12px 14px', cursor: 'pointer', color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 13 }}>
             ⚙️ {A('إصلاح إعدادات الخلفية', 'Fix background settings')}
           </button>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.42)', lineHeight: 1.5, margin: '8px 4px 0' }}>
+          <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', lineHeight: 1.5, margin: '8px 4px 0' }}>
             {A('إذا لم يُشغّل الأذان أحياناً: اسمح بالتشغيل التلقائي وأوقف تقييد البطارية لهذا التطبيق.',
               "If the adhan sometimes doesn't play: allow Autostart and remove battery restrictions for this app.")}
           </div>
@@ -637,32 +637,32 @@ const SoundRow: React.FC<SoundRowProps> = ({ icon, name, sub, selected, playing,
   <div
     onClick={onSelect}
     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 4px',
-      borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer' }}>
+      borderBottom: '1px solid rgba(var(--fg),0.05)', cursor: 'pointer' }}>
     {/* Speaker icon */}
-    <span style={{ fontSize: 18, flexShrink: 0, color: selected ? GREEN : 'rgba(255,255,255,0.50)' }}>
+    <span style={{ fontSize: 18, flexShrink: 0, color: selected ? 'rgb(var(--acc2))' : 'rgba(var(--fg),.6)' }}>
       {icon}
     </span>
 
     {/* Name + sub */}
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ color: selected ? '#fff' : 'rgba(255,255,255,0.85)', fontWeight: selected ? 800 : 600, fontSize: 14 }}>
+      <div style={{ color: selected ? 'rgb(var(--fg))' : 'rgba(var(--fg),0.85)', fontWeight: selected ? 800 : 600, fontSize: 14 }}>
         {name}
       </div>
-      <div style={{ color: 'rgba(255,255,255,0.38)', fontSize: 12, marginTop: 2 }}>{sub}</div>
+      <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 2 }}>{sub}</div>
     </div>
 
     {/* Selected checkmark */}
     {selected && (
-      <span style={{ color: GREEN, fontWeight: 900, fontSize: 17, flexShrink: 0 }}>✓</span>
+      <span style={{ color: 'rgb(var(--acc2))', fontWeight: 900, fontSize: 17, flexShrink: 0 }}>✓</span>
     )}
 
     {/* Play button */}
     {canPlay && (
       <button
         onClick={(e) => { e.stopPropagation(); onPlay(); }}
-        style={{ width: 30, height: 30, borderRadius: '50%', background: playing ? GREEN : 'rgba(255,255,255,0.10)',
+        style={{ width: 30, height: 30, borderRadius: '50%', background: playing ? GREEN : 'rgba(var(--fg),0.10)',
           border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 12, color: '#fff', flexShrink: 0 }}>
+          justifyContent: 'center', fontSize: 12, color: playing ? '#fff' : 'rgb(var(--fg))', flexShrink: 0 }}>
         {playing ? '■' : '▶'}
       </button>
     )}
@@ -724,43 +724,43 @@ const CitySearchSheet: React.FC<{
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column',
       justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,0.65)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={{ background: '#111', borderRadius: 20, maxHeight: '82vh',
+      <div style={{ background: 'rgb(var(--panel))', borderRadius: 20, maxHeight: '82vh',
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
         paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div style={{ width: 36, height: 4, borderRadius: 9999, background: 'rgba(255,255,255,0.15)', margin: '12px auto 0' }} />
-        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ width: 36, height: 4, borderRadius: 9999, background: 'rgba(var(--fg),0.15)', margin: '12px auto 0' }} />
+        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid rgba(var(--fg),0.08)' }}>
           <span style={{ fontSize: 18, marginRight: 8 }}>📍</span>
-          <span style={{ color: '#fff', fontWeight: 900, fontSize: 16, flex: 1 }}>{A('ابحث عن موقعك', 'Search your location')}</span>
+          <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 16, flex: 1 }}>{A('ابحث عن موقعك', 'Search your location')}</span>
           <button onClick={onClose}
-            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10,
-              width: 30, height: 30, cursor: 'pointer', color: 'rgba(255,255,255,0.6)', fontSize: 15,
+            style={{ background: 'rgba(var(--fg),0.08)', border: '1px solid rgba(var(--fg),0.12)', borderRadius: 10,
+              width: 30, height: 30, cursor: 'pointer', color: 'rgba(var(--fg),0.6)', fontSize: 15,
               display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
         </div>
         <div style={{ padding: '12px 16px' }}>
           <input autoFocus value={q} onChange={(e) => onChange((e.target as HTMLInputElement).value)}
             placeholder={A('ابحث عن مدينتك…', 'Search your city…')}
-            style={{ width: '100%', boxSizing: 'border-box', background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.12)',
-              borderRadius: 12, padding: '12px 14px', color: '#fff', fontSize: 14, outline: 'none' }} />
+            style={{ width: '100%', boxSizing: 'border-box', background: 'rgb(var(--panel))', border: '1px solid rgba(var(--fg),0.12)',
+              borderRadius: 12, padding: '12px 14px', color: 'rgb(var(--fg))', fontSize: 14, outline: 'none' }} />
           <button onClick={useGps} disabled={gpsBusy}
-            style={{ marginTop: 8, width: '100%', background: `${GREEN}18`, border: `1px solid ${GREEN}55`, borderRadius: 12,
-              padding: '10px', color: '#fff', fontWeight: 800, fontSize: 13, cursor: gpsBusy ? 'default' : 'pointer',
+            style={{ marginTop: 8, width: '100%', background: `rgba(var(--acc),0.09)`, border: `1px solid rgba(var(--acc),0.33)`, borderRadius: 12,
+              padding: '10px', color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 13, cursor: gpsBusy ? 'default' : 'pointer',
               opacity: gpsBusy ? 0.65 : 1 }}>
             {gpsBusy ? `📡 ${A('جارٍ تحديد الموقع…', 'Locating…')}` : `📡 ${A('استخدم GPS بدلاً من ذلك', 'Use GPS instead')}`}
           </button>
-          {gpsErr && <div style={{ color: '#f0a0a0', fontSize: 12, textAlign: 'center', padding: '8px 4px 0' }}>{gpsErr}</div>}
+          {gpsErr && <div style={{ color: 'rgb(var(--bad))', fontSize: 12, textAlign: 'center', padding: '8px 4px 0' }}>{gpsErr}</div>}
         </div>
         <div style={{ overflowY: 'auto', flex: 1, padding: '0 16px 24px' }}>
-          {busy && <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, textAlign: 'center', padding: 12 }}>…</div>}
-          {err && !busy && <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, textAlign: 'center', padding: 12 }}>{err}</div>}
+          {busy && <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, textAlign: 'center', padding: 12 }}>…</div>}
+          {err && !busy && <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, textAlign: 'center', padding: 12 }}>{err}</div>}
           {results.map((r, i) => (
             <button key={i} onClick={() => onPick(r.latitude, r.longitude, r.timezone, [r.name, r.country].filter(Boolean).join(', '))}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 4px',
-                borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'transparent', border: 'none',
+                borderBottom: '1px solid rgba(var(--fg),0.05)', background: 'transparent', border: 'none',
                 cursor: 'pointer', textAlign: 'left' }}>
               <span style={{ fontSize: 16, flexShrink: 0 }}>🏙️</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{r.name}</div>
-                <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>{[r.admin1, r.country].filter(Boolean).join(', ')}</div>
+                <div style={{ color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 14 }}>{r.name}</div>
+                <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12 }}>{[r.admin1, r.country].filter(Boolean).join(', ')}</div>
               </div>
             </button>
           ))}

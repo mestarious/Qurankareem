@@ -19,7 +19,7 @@ interface Props {
   lang: 'en' | 'ar';
 }
 
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 const RED = '#DC2626';
 
 // Selectable adhan recitations for the prayer-time alarm. Fajr always uses the
@@ -174,8 +174,8 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
     <div style={{ padding: '8px 14px 24px' }}>
       {/* Next prayer hero */}
       {np && (
-        <div style={{ background: `linear-gradient(150deg, ${GREEN} 0%, #047A40 100%)`,
-          borderRadius: 20, padding: '18px 20px', marginBottom: 16, color: '#fff' }}>
+        <div className="on-solid" style={{ background: `linear-gradient(150deg, ${GREEN} 0%, rgb(var(--acc-d)) 100%)`,
+          borderRadius: 20, padding: '18px 20px', marginBottom: 16, color: 'rgb(var(--fg))' }}>
           <div style={{ fontSize: 12, fontWeight: 700, opacity: .85, letterSpacing: 1, textTransform: 'uppercase' }}>
             {lang === 'ar' ? 'الصلاة القادمة' : 'Next Prayer'}
           </div>
@@ -194,8 +194,8 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
           {Capacitor.isNativePlatform() && (
             <button onClick={openAzanSettings} className="azan-hero-pulse"
               style={{ marginTop: 14, width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                background: 'rgba(255,255,255,.16)', border: '1px solid rgba(255,255,255,.4)', borderRadius: 14,
-                padding: '11px 13px', cursor: 'pointer', color: '#fff' }}>
+                background: 'rgba(var(--fg),.16)', border: '1px solid rgba(var(--fg),.4)', borderRadius: 14,
+                padding: '11px 13px', cursor: 'pointer', color: 'rgb(var(--fg))' }}>
               <span className="azan-hero-bell" style={{ fontSize: 20, lineHeight: 1 }}>🕌</span>
               <div style={{ flex: 1, textAlign: lang === 'ar' ? 'right' : 'left' }}>
                 <div style={{ fontSize: 13, fontWeight: 900 }}>
@@ -209,34 +209,34 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                     : (lang === 'ar' ? 'اضغط للتفعيل والتخصيص' : 'Tap to enable & customize')}
                 </div>
               </div>
-              <span style={{ fontSize: 18, fontWeight: 900, opacity: .9 }}>{lang === 'ar' ? '‹' : '›'}</span>
+              <span style={{ fontSize: 18, fontWeight: 900, opacity: .9 }}>›</span>
             </button>
           )}
         </div>
       )}
 
       {/* Times list */}
-      <div style={{ background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 18, overflow: 'hidden' }}>
+      <div style={{ background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.07)', borderRadius: 18, overflow: 'hidden' }}>
         {PRAYER_ORDER.map((k) => {
           const isNext = np?.key === k;
           const isCurrent = np?.currentKey === k;
           return (
             <div key={k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '13px 16px', borderBottom: '1px solid rgba(255,255,255,.05)',
-              background: isNext ? 'rgba(5,155,82,.14)' : isCurrent ? 'rgba(255,255,255,.03)' : 'transparent' }}>
+              padding: '13px 16px', borderBottom: '1px solid rgba(var(--fg),.05)',
+              background: isNext ? 'rgba(var(--acc),.14)' : isCurrent ? 'rgba(var(--fg),.03)' : 'transparent' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {k !== 'sunrise' && (
                   <button onClick={() => toggleReminder(k)} title={lang === 'ar' ? 'تذكير' : 'reminder'}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, opacity: prayerReminderOn(m, k) ? 1 : .3 }}>
-                    <Icon name="bell" sz={16} col={prayerReminderOn(m, k) ? GREEN : 'rgba(255,255,255,.5)'} />
+                    <Icon name="bell" sz={16} col={prayerReminderOn(m, k) ? GREEN : 'rgba(var(--fg),.5)'} />
                   </button>
                 )}
                 {k === 'sunrise' && <span style={{ width: 20 }} />}
-                <span style={{ color: isNext ? '#fff' : 'rgba(255,255,255,.85)', fontWeight: isNext ? 800 : 600, fontSize: 15 }}>
+                <span style={{ color: isNext ? 'rgb(var(--fg))' : 'rgba(var(--fg),.85)', fontWeight: isNext ? 800 : 600, fontSize: 15 }}>
                   {lang === 'ar' ? PRAYER_LABELS[k].ar : PRAYER_LABELS[k].en}
                 </span>
               </div>
-              <span style={{ color: isNext ? GREEN : 'rgba(255,255,255,.7)', fontWeight: 700, fontSize: 15 }}>
+              <span style={{ color: isNext ? 'rgb(var(--acc2))' : 'rgba(var(--fg),.7)', fontWeight: 700, fontSize: 15 }}>
                 {day ? fmtTime(day.times[k], lang, m.coords?.tz) : '—'}
               </span>
             </div>
@@ -254,42 +254,42 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
 
       {/* Settings toggle */}
       <button onClick={() => setShowSettings((s) => !s)}
-        style={{ marginTop: 16, width: '100%', background: 'rgba(255,255,255,.05)', color: 'rgba(255,255,255,.8)',
-          border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '11px', fontSize: 13, fontWeight: 700,
+        style={{ marginTop: 16, width: '100%', background: 'rgb(var(--card))', color: 'rgba(var(--fg),.8)',
+          border: '1px solid rgba(var(--fg),.08)', borderRadius: 14, padding: '11px', fontSize: 13, fontWeight: 700,
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <Icon name="settings" sz={15} col="rgba(255,255,255,.8)" />
+        <Icon name="settings" sz={15} col="rgba(var(--fg),.8)" />
         {lang === 'ar' ? 'طريقة الحساب والمذهب' : 'Calculation method & madhab'}
       </button>
 
       {showSettings && (
-        <div style={{ marginTop: 12, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 16, padding: 14 }}>
-          <label style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.6)' }}>
+        <div style={{ marginTop: 12, background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.07)', borderRadius: 16, padding: 14 }}>
+          <label style={{ fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),.6)' }}>
             {lang === 'ar' ? 'طريقة الحساب' : 'Calculation method'}
           </label>
           <select value={m.calcMethod || 'UmmAlQura'}
             onChange={(e) => patch({ calcMethod: e.target.value, calcMethodAuto: false })}
-            style={{ width: '100%', marginTop: 6, background: '#0c1a12', color: '#fff', border: '1px solid rgba(255,255,255,.12)',
+            style={{ width: '100%', marginTop: 6, background: 'rgb(var(--panel))', color: 'rgb(var(--fg))', border: '1px solid rgba(var(--fg),.12)',
               borderRadius: 10, padding: '10px', fontSize: 14 }}>
             {CALC_METHODS.map((cm) => <option key={cm.key} value={cm.key}>{cm.label}</option>)}
           </select>
 
-          <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.6)' }}>
+          <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),.6)' }}>
             {lang === 'ar' ? 'مذهب العصر' : 'Asr madhab'}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             {(['shafi', 'hanafi'] as const).map((md) => (
               <button key={md} onClick={() => patch({ madhab: md, calcMethodAuto: false })}
                 style={{ flex: 1, padding: '10px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-                  border: '1px solid ' + (m.madhab === md ? GREEN : 'rgba(255,255,255,.12)'),
-                  background: m.madhab === md ? 'rgba(5,155,82,.18)' : 'transparent',
-                  color: m.madhab === md ? '#fff' : 'rgba(255,255,255,.7)' }}>
+                  border: '1px solid ' + (m.madhab === md ? GREEN : 'rgba(var(--fg),.12)'),
+                  background: m.madhab === md ? 'rgba(var(--acc),.18)' : 'transparent',
+                  color: m.madhab === md ? 'rgb(var(--fg))' : 'rgba(var(--fg),.7)' }}>
                 {md === 'shafi' ? (lang === 'ar' ? 'شافعي/مالكي/حنبلي' : 'Shafi / Maliki / Hanbali') : (lang === 'ar' ? 'حنفي' : 'Hanafi')}
               </button>
             ))}
           </div>
 
           <button onClick={refreshLocation} disabled={busy}
-            style={{ marginTop: 14, width: '100%', background: 'transparent', color: GREEN, border: `1px solid ${GREEN}`,
+            style={{ marginTop: 14, width: '100%', background: 'transparent', color: 'rgb(var(--acc2))', border: `1px solid ${GREEN}`,
               borderRadius: 10, padding: '10px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
             {busy ? '…' : (lang === 'ar' ? 'تحديث الموقع' : 'Update location')}
           </button>
@@ -300,24 +300,24 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
       {Capacitor.isNativePlatform() && (
         <div ref={azanCardRef} style={{ scrollMarginTop: 12 }}>
           <button onClick={() => setShowAzan((s) => !s)}
-            style={{ marginTop: 10, width: '100%', background: azan.enabled ? 'rgba(5,155,82,.14)' : 'rgba(255,255,255,.05)',
-              color: azan.enabled ? '#fff' : 'rgba(255,255,255,.8)',
-              border: '1px solid ' + (azan.enabled ? GREEN : 'rgba(255,255,255,.08)'), borderRadius: 14, padding: '11px',
+            style={{ marginTop: 10, width: '100%', background: azan.enabled ? 'rgba(var(--acc),.14)' : 'rgb(var(--card))',
+              color: azan.enabled ? 'rgb(var(--fg))' : 'rgba(var(--fg),.8)',
+              border: '1px solid ' + (azan.enabled ? GREEN : 'rgba(var(--fg),.08)'), borderRadius: 14, padding: '11px',
               fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <span style={{ fontSize: 15 }}>🕌</span>
             {lang === 'ar' ? 'أذان عند وقت الصلاة' : 'Azan alarm at prayer time'}
-            {azan.enabled && <span style={{ fontSize: 12, color: GREEN, fontWeight: 900 }}>● {lang === 'ar' ? 'مفعّل' : 'ON'}</span>}
+            {azan.enabled && <span style={{ fontSize: 12, color: 'rgb(var(--acc2))', fontWeight: 900 }}>● {lang === 'ar' ? 'مفعّل' : 'ON'}</span>}
           </button>
 
           {showAzan && (
-            <div style={{ marginTop: 12, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 16, padding: 14 }}>
+            <div style={{ marginTop: 12, background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.07)', borderRadius: 16, padding: 14 }}>
               {/* Master switch */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: '#fff' }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: 'rgb(var(--fg))' }}>
                     {lang === 'ar' ? 'تشغيل الأذان' : 'Play Azan at prayer time'}
                   </div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,.45)', marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', marginTop: 2 }}>
                     {azanMode === 'voice'
                       ? (lang === 'ar' ? 'تذكير صوتي قصير عند دخول كل وقت' : 'A short spoken reminder at each prayer time')
                       : (lang === 'ar' ? 'ينبّهك بالأذان كاملاً عند دخول الوقت' : 'A full adhan rings when each prayer enters')}
@@ -325,7 +325,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                 </div>
                 <button onClick={() => patchAzan({ enabled: !azan.enabled })}
                   style={{ width: 46, height: 27, borderRadius: 20, border: 'none', cursor: 'pointer', flexShrink: 0, position: 'relative',
-                    background: azan.enabled ? GREEN : 'rgba(255,255,255,.15)', transition: 'background .2s' }}>
+                    background: azan.enabled ? GREEN : 'rgba(var(--fg),.15)', transition: 'background .2s' }}>
                   <span style={{ position: 'absolute', top: 3, left: azan.enabled ? 22 : 3, width: 21, height: 21, borderRadius: '50%',
                     background: '#fff', transition: 'left .2s' }} />
                 </button>
@@ -334,7 +334,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
               {azan.enabled && (
                 <>
                   {/* Mode: full adhan vs a short spoken reminder */}
-                  <div style={{ marginTop: 14, display: 'flex', gap: 6, background: 'rgba(255,255,255,.05)', borderRadius: 12, padding: 4 }}>
+                  <div style={{ marginTop: 14, display: 'flex', gap: 6, background: 'rgb(var(--card))', borderRadius: 12, padding: 4 }}>
                     {([
                       { id: 'azan',  en: 'Full Azan',      ar: 'أذان كامل' },
                       { id: 'voice', en: 'Voice reminder', ar: 'تذكير صوتي' },
@@ -343,7 +343,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                       return (
                         <button key={opt.id} onClick={() => { stopPreview(); patchAzan({ mode: opt.id }); }}
                           style={{ flex: 1, padding: '8px', borderRadius: 9, fontSize: 12.5, fontWeight: 800, cursor: 'pointer', border: 'none',
-                            background: on ? GREEN : 'transparent', color: on ? '#fff' : 'rgba(255,255,255,.6)' }}>
+                            background: on ? GREEN : 'transparent', color: on ? '#fff' : 'rgba(var(--fg),.6)' }}>
                           {opt.id === 'azan' ? '🕌 ' : '🗣️ '}{lang === 'ar' ? opt.ar : opt.en}
                         </button>
                       );
@@ -353,7 +353,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                   {azanMode === 'azan' && (
                   <>
                   {/* Tone picker */}
-                  <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.6)' }}>
+                  <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),.6)' }}>
                     {lang === 'ar' ? 'اختر الأذان' : 'Adhan recitation'}
                   </div>
                   <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -363,43 +363,43 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                         <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <button onClick={() => patchAzan({ tone: t.id })}
                             style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', cursor: 'pointer',
-                              background: sel ? 'rgba(5,155,82,.18)' : 'rgba(255,255,255,.04)',
-                              border: '1px solid ' + (sel ? GREEN : 'rgba(255,255,255,.1)'), borderRadius: 10, padding: '9px 11px' }}>
+                              background: sel ? 'rgba(var(--acc),.18)' : 'rgb(var(--card))',
+                              border: '1px solid ' + (sel ? GREEN : 'rgba(var(--fg),.1)'), borderRadius: 10, padding: '9px 11px' }}>
                             <span style={{ width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
-                              border: '2px solid ' + (sel ? GREEN : 'rgba(255,255,255,.3)'),
-                              background: sel ? GREEN : 'transparent', boxShadow: sel ? 'inset 0 0 0 2px #0c1a12' : 'none' }} />
-                            <span style={{ fontSize: 13, fontWeight: 700, color: sel ? '#fff' : 'rgba(255,255,255,.7)' }}>
+                              border: '2px solid ' + (sel ? GREEN : 'rgba(var(--fg),.3)'),
+                              background: sel ? GREEN : 'transparent', boxShadow: sel ? 'inset 0 0 0 2px rgb(var(--panel))' : 'none' }} />
+                            <span style={{ fontSize: 13, fontWeight: 700, color: sel ? 'rgb(var(--fg))' : 'rgba(var(--fg),.7)' }}>
                               {lang === 'ar' ? t.ar : t.en}
                             </span>
                           </button>
                           <button onClick={() => previewTone(t.id)}
                             style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, cursor: 'pointer',
-                              background: preview === t.id ? GREEN : 'rgba(255,255,255,.06)',
-                              border: '1px solid ' + (preview === t.id ? GREEN : 'rgba(255,255,255,.12)'),
-                              color: '#fff', fontSize: 14 }}>
+                              background: preview === t.id ? GREEN : 'rgba(var(--fg),.06)',
+                              border: '1px solid ' + (preview === t.id ? GREEN : 'rgba(var(--fg),.12)'),
+                              color: 'rgb(var(--fg))', fontSize: 14 }}>
                             {preview === t.id ? '⏸' : '▶'}
                           </button>
                         </div>
                       );
                     })}
                   </div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,.4)', marginTop: 6 }}>
+                  <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', marginTop: 6 }}>
                     {lang === 'ar' ? 'الفجر يستخدم أذان الفجر دائماً (مع التثويب).' : 'Fajr always uses the Fajr adhan (with Tathwīb).'}
                   </div>
                   </>
                   )}
 
                   {azanMode === 'voice' && (
-                    <div style={{ marginTop: 14, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 12, padding: 12 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'rgba(255,255,255,.8)', lineHeight: 1.5 }}>
+                    <div style={{ marginTop: 14, background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.08)', borderRadius: 12, padding: 12 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'rgba(var(--fg),.8)', lineHeight: 1.5 }}>
                         {lang === 'ar'
                           ? 'صوت لطيف يقول «حان وقت صلاة الفجر» عند دخول كل صلاة — بدل الأذان الكامل.'
                           : 'A gentle voice says “It’s time to pray — Fajr” at each prayer time, instead of the full adhan.'}
                       </div>
                       <button onClick={previewVoice}
                         style={{ marginTop: 10, width: '100%', padding: '10px', borderRadius: 10, cursor: 'pointer',
-                          background: preview === '__voice__' ? GREEN : 'rgba(5,155,82,.15)',
-                          border: '1px solid ' + GREEN, color: '#fff', fontSize: 13, fontWeight: 700 }}>
+                          background: preview === '__voice__' ? GREEN : 'rgba(var(--acc),.15)',
+                          border: '1px solid ' + GREEN, color: 'rgb(var(--fg))', fontSize: 13, fontWeight: 700 }}>
                         {preview === '__voice__'
                           ? (lang === 'ar' ? '⏸ إيقاف' : '⏸ Stop')
                           : (lang === 'ar' ? '▶ استماع للتذكير الصوتي' : '▶ Preview voice')}
@@ -408,7 +408,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                   )}
 
                   {/* Per-prayer toggles */}
-                  <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.6)' }}>
+                  <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),.6)' }}>
                     {lang === 'ar' ? 'صلوات الأذان' : 'Ring for these prayers'}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
@@ -423,9 +423,9 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
                       return (
                         <button key={k} onClick={toggle}
                           style={{ padding: '7px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                            border: '1px solid ' + (on ? GREEN : 'rgba(255,255,255,.12)'),
-                            background: on ? 'rgba(5,155,82,.18)' : 'transparent',
-                            color: on ? '#fff' : 'rgba(255,255,255,.5)' }}>
+                            border: '1px solid ' + (on ? GREEN : 'rgba(var(--fg),.12)'),
+                            background: on ? 'rgba(var(--acc),.18)' : 'transparent',
+                            color: on ? 'rgb(var(--fg))' : 'rgba(var(--fg),.6)' }}>
                           {on ? '🔔 ' : '🔕 '}{PRAYER_LABELS[k][lang === 'ar' ? 'ar' : 'en']}
                         </button>
                       );
@@ -438,7 +438,7 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
         </div>
       )}
 
-      <p style={{ textAlign: 'center', color: 'rgba(255,255,255,.35)', fontSize: 12, marginTop: 14 }}>
+      <p style={{ textAlign: 'center', color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 14 }}>
         {lang === 'ar' ? 'يعمل بلا إنترنت • محسوب محلياً' : 'Works offline • computed on-device'}
       </p>
     </div>
@@ -446,9 +446,9 @@ export const PrayerTimes: React.FC<Props> = ({ state, onChangeState, lang }) => 
 };
 
 const InfoPill: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)',
+  <div style={{ flex: 1, background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.07)',
     borderRadius: 14, padding: '11px 14px' }}>
-    <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>{label}</div>
-    <div style={{ fontSize: 16, color: '#fff', fontWeight: 800, marginTop: 2 }}>{value}</div>
+    <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', fontWeight: 600 }}>{label}</div>
+    <div style={{ fontSize: 16, color: 'rgb(var(--fg))', fontWeight: 800, marginTop: 2 }}>{value}</div>
   </div>
 );

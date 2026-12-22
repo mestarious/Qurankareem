@@ -316,527 +316,6 @@ html, body, #root {
 .text-\[56px\] { font-size: 57px !important; }
 .text-\[64px\] { font-size: 65px !important; }
 
-
-
-/* -------------------------------------------------------------
- * LIGHT MODE POLISH - DYNAMIC COMPOSITIONAL OVERRIDES
- * Converts dark indicators & elements flawlessly for light environments
- * ------------------------------------------------------------- */
-
-/* Exclude active solid primary UI action colors like Red, Green, Purple and Gold buttons */
-.app-theme-light .text-white:not(button):not([class*="bg-[#059B52]"]):not([class*="bg-[#1D9E75]"]):not([class*="bg-[#8B5CF6]"]):not([class*="bg-gradient-to-r"]) {
-  color: #111827 !important;
-}
-
-/* Force standard button elements with text-white active state to be clean white */
-.app-theme-light button.bg-\[\#059B52\],
-.app-theme-light button.bg-\[\#1D9E75\],
-.app-theme-light button.bg-\[\#8B5CF6\],
-.app-theme-light .bg-gradient-to-r,
-.app-theme-light [class*="bg-[#1D9E75]"] .text-white,
-.app-theme-light [class*="bg-[#059B52]"] .text-white,
-.app-theme-light [class*="bg-[#8B5CF6]"] .text-white {
-  color: #ffffff !important;
-}
-
-/* Base text color mappings */
-.app-theme-light h1,
-.app-theme-light h2,
-.app-theme-light h3,
-.app-theme-light h4,
-.app-theme-light h5,
-.app-theme-light h6 {
-  color: #0f172a !important;
-}
-
-/* Transparent white opacities mapped to readable high-contrast slates/grays */
-.app-theme-light [class*="text-white/9"],
-.app-theme-light [class*="text-white/8"] {
-  color: #1a202c !important;
-}
-
-.app-theme-light [class*="text-white/7"],
-.app-theme-light [class*="text-white/6"],
-.app-theme-light [class*="text-white/5"] {
-  color: #334155 !important;
-}
-
-.app-theme-light [class*="text-white/4"],
-.app-theme-light [class*="text-white/3"],
-.app-theme-light [class*="text-white/2"],
-.app-theme-light [class*="text-white/1"] {
-  color: #4b5563 !important;
-}
-
-/* Background Gradients flipped in light mode for proper contrast */
-.app-theme-light [class*="from-[#1a0c0c]"],   /* Progress HQ top header banner background */
-.app-theme-light [class*="from-[#1c0c1e]"] {  /* Commitments tab top header banner background */
-  background-image: linear-gradient(to bottom, #fbfbfb, #eceff1) !important;
-  background-color: #eceff1 !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
-}
-
-.app-theme-light [class*="from-[#1a0000]"] {  /* Failed/Reckon dark red summary cards */
-  background-image: linear-gradient(to right, #fff5f5, #fed7d7) !important;
-  background-color: #fed7d7 !important;
-  border: 1px solid rgba(5, 155, 82, 0.2) !important;
-}
-
-.app-theme-light [class*="from-[#0a1a0f]/40"] { /* Pride screen background */
-  background-image: linear-gradient(to bottom, rgba(16, 185, 129, 0.12), transparent) !important;
-}
-
-.app-theme-light [class*="from-[#1a0a0a]/50"] { /* Shame screen background */
-  background-image: linear-gradient(to bottom, rgba(239, 68, 68, 0.12), transparent) !important;
-}
-
-/* Interactive elements in Progress Cards in light mode */
-.app-theme-light [class*="bg-gradient-to-b from-white/[0.06]"] {
-  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.04)) !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Core SVG components adapters in light mode */
-.app-theme-light svg[stroke*="rgba(255, 255, 255"],
-.app-theme-light svg[stroke*="rgba(255,255,255"],
-.app-theme-light svg[stroke*="rgba(240,240,240"] {
-  stroke: #475569 !important; /* High contrast dark-charcoal/slate grey for outstanding readability */
-}
-
-/* For solid white strokes, convert to dark Slate/Charcoal grey by default to make them perfectly visible */
-.app-theme-light svg[stroke="#fff"],
-.app-theme-light svg[stroke="#ffffff"] {
-  stroke: #1e293b !important;
-}
-
-/* Semi-transparent white strokes → dark equivalents */
-.app-theme-light svg[stroke*="rgba(255,255,255,0.2"],
-.app-theme-light svg[stroke*="rgba(255,255,255,0.3"],
-.app-theme-light svg[stroke*="rgba(255,255,255,0.4"],
-.app-theme-light svg[stroke*="rgba(255,255,255,0.5"],
-.app-theme-light svg[stroke*="rgba(255,255,255,0.6"],
-.app-theme-light svg[stroke*="rgba(255,255,255,0.7"] {
-  stroke: #374151 !important;
-}
-.app-theme-light svg[stroke*="rgba(255,255,255,0.8"],
-.app-theme-light svg[stroke*="rgba(255,255,255,0.9"] {
-  stroke: #1e293b !important;
-}
-
-/* Path/circle/line/rect children of SVG also need overrides */
-.app-theme-light svg path[stroke="#fff"],
-.app-theme-light svg path[stroke="#ffffff"],
-.app-theme-light svg circle[stroke="#fff"],
-.app-theme-light svg line[stroke="#fff"],
-.app-theme-light svg rect[stroke="#fff"],
-.app-theme-light svg polyline[stroke="#fff"] {
-  stroke: #1e293b !important;
-}
-.app-theme-light svg path[stroke*="rgba(255,255,255"],
-.app-theme-light svg circle[stroke*="rgba(255,255,255"],
-.app-theme-light svg line[stroke*="rgba(255,255,255"],
-.app-theme-light svg polyline[stroke*="rgba(255,255,255"] {
-  stroke: #374151 !important;
-}
-
-/* Preserve active brand colors on dynamic icons and badges in light mode */
-.app-theme-light svg[stroke*="#FAC775"],
-.app-theme-light svg[stroke*="#fac775"] {
-  stroke: #d97706 !important; /* Darker amber-gold for high accessibility */
-}
-.app-theme-light svg[stroke*="#8B5CF6"],
-.app-theme-light svg[stroke*="#8b5cf6"] {
-  stroke: #7c3aed !important; /* Vibrant solid purple */
-}
-.app-theme-light svg[stroke*="#1D9E75"],
-.app-theme-light svg[stroke*="#1d9e75"] {
-  stroke: #059669 !important; /* Vibrant emerald green */
-}
-.app-theme-light svg[stroke*="#059B52"],
-.app-theme-light svg[stroke*="#059b52"] {
-  stroke: #dc2626 !important; /* Vibrant crimson red */
-}
-
-/* Restore crisp white icon strokes on dynamic solid active backgrounds and active checklist toggles in light mode */
-.app-theme-light button.bg-\[\#059B52\] svg,
-.app-theme-light button.bg-\[\#1D9E75\] svg,
-.app-theme-light button.bg-\[\#8B5CF6\] svg,
-.app-theme-light [class*="bg-[#059B52]"] svg,
-.app-theme-light [class*="bg-[#1D9E75]"] svg,
-.app-theme-light [class*="bg-[#8B5CF6]"] svg,
-.app-theme-light [class*="bg-red-500"] svg,
-.app-theme-light [class*="bg-green-500"] svg,
-.app-theme-light [class*="bg-purple-500"] svg,
-.app-theme-light [class*="bg-gradient-to-r"] svg,
-.app-theme-light [class*="bg-gradient-to-br"] svg,
-.app-theme-light [id*="vow-toggle-btn"] svg,
-.app-theme-light .text-white button svg {
-  stroke: #ffffff !important;
-}
-
-/* Background Opacities flipped to soft warm gray contrast cards */
-.app-theme-light [class*="bg-white/"]:not([class*="hover:"]),
-.app-theme-light [class*="bg-white\["]:not([class*="hover:"]) {
-  background-color: rgba(0, 0, 0, 0.045) !important;
-}
-
-.app-theme-light [class*="bg-[#141414]"],
-.app-theme-light [class*="bg-black/40"],
-.app-theme-light [class*="bg-black/60"] {
-  background-color: rgba(0, 0, 0, 0.035) !important;
-}
-
-.app-theme-light [class*="bg-black/30"] {
-  background-color: rgba(0, 0, 0, 0.05) !important;
-}
-
-/* Header, footer and navigation boundaries */
-.app-theme-light header,
-.app-theme-light nav {
-  background-color: #fafafa !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Hamburger menu button items color — covers both App.tsx and JournalTab.tsx hamburger bars */
-.app-theme-light #hamburger-btn span,
-.app-theme-light button[id="hamburger-btn"] span {
-  background-color: #1e293b !important;
-}
-/* Generic hamburger bars (bg-white/60 spans inside any button) */
-.app-theme-light button span[class*="bg-white"] {
-  background-color: #374151 !important;
-}
-
-/* Make white bg-white/N spans inside cards readable */
-.app-theme-light span[class*="bg-white/"] {
-  background-color: rgba(0,0,0,0.08) !important;
-}
-
-/* Sidebar dropdown menus background */
-.app-theme-light header div.absolute {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
-}
-
-.app-theme-light header div.absolute button {
-  color: #1e293b !important;
-}
-
-.app-theme-light header div.absolute button:hover {
-  background-color: rgba(0,0,0,0.03) !important;
-}
-
-/* Hamburger dropdown menu (lives outside <header>, needs its own override) */
-.app-theme-light .menu-dropdown-container {
-  background-color: #ffffff !important;
-  color: #1e293b !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12) !important;
-}
-
-.app-theme-light .menu-dropdown-container button,
-.app-theme-light .menu-dropdown-container a,
-.app-theme-light .menu-dropdown-container span {
-  color: #1e293b !important;
-}
-
-.app-theme-light .menu-dropdown-container [class*="text-white/"] {
-  color: #64748b !important;
-}
-
-.app-theme-light .menu-dropdown-container [class*="bg-white/"],
-.app-theme-light .menu-dropdown-container [class*="bg-[#"] {
-  background-color: rgba(0, 0, 0, 0.04) !important;
-}
-
-.app-theme-light .menu-dropdown-container [class*="border-white/"] {
-  border-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Custom cards with custom content mapping */
-.app-theme-light [class*="card"] {
-  background-color: #ffffff !important;
-  border-color: rgba(0,0,0,0.07) !important;
-}
-
-/* Border Opacities flipped mapping - enhanced contrast outline for toggle buttons and frames */
-.app-theme-light [class*="border-white/"],
-.app-theme-light [class*="border-white\["] {
-  border-color: rgba(0, 0, 0, 0.18) !important;
-}
-
-/* Input structures in light mode */
-.app-theme-light input,
-.app-theme-light textarea,
-.app-theme-light select {
-  background-color: #ffffff !important;
-  color: #111827 !important;
-  border-color: rgba(0, 0, 0, 0.15) !important;
-}
-
-.app-theme-light input::placeholder,
-.app-theme-light textarea::placeholder {
-  color: #9ca3af !important;
-}
-
-/* ── Journal cozy surfaces own their own colours ──────────────────────────
-   The chosen background can be light or dark INDEPENDENT of the app's light/dark
-   theme, so text must follow the surface's ink (exposed as --ink / --ink-sub on
-   the cozy-surface root), not the app theme. These rules apply in BOTH themes so
-   the writing is never white-on-light or dark-on-dark. */
-.cozy-surface .cozy-field,
-.app-theme-light .cozy-surface .cozy-field {
-  background-color: transparent !important;
-  color: var(--ink) !important;
-  border-color: transparent !important;
-}
-.cozy-surface .cozy-field::placeholder,
-.app-theme-light .cozy-surface .cozy-field::placeholder {
-  color: var(--ink) !important;
-  opacity: 0.4 !important;
-}
-/* Reader title (h1) must follow the surface ink, not the app theme. */
-.cozy-surface .cozy-read-title,
-.app-theme-light .cozy-surface .cozy-read-title {
-  color: var(--ink) !important;
-}
-/* Reader title (h1) must follow the surface ink, not the app theme. */
-.cozy-surface .cozy-read-title,
-.app-theme-light .cozy-surface .cozy-read-title {
-  color: var(--ink) !important;
-}
-
-/* ── Journal cozy surfaces own their own colours ──────────────────────────
-   The chosen background can be light or dark INDEPENDENT of the app's light/dark
-   theme, so text must follow the surface's ink (exposed as --ink / --ink-sub on
-   the cozy-surface root), not the app theme. These rules apply in BOTH themes so
-   the writing is never white-on-light or dark-on-dark. */
-.cozy-surface .cozy-field,
-.app-theme-light .cozy-surface .cozy-field {
-  background-color: transparent !important;
-  color: var(--ink) !important;
-  border-color: transparent !important;
-}
-.cozy-surface .cozy-field::placeholder,
-.app-theme-light .cozy-surface .cozy-field::placeholder {
-  color: var(--ink) !important;
-  opacity: 0.4 !important;
-}
-
-/* Text selections on check list cards and items */
-.app-theme-light label,
-.app-theme-light p {
-  color: #334155 !important;
-}
-
-/* Ensure progress background and stats charts read cleanly */
-.app-theme-light [class*="bg-white/1"] {
-  background-color: rgba(0,0,0,0.02) !important;
-}
-
-/* ── Dark background hex overrides ───────────────────────────────────────────
-   Every hardcoded dark bg-[#xxxxxx] class used throughout the app must be
-   remapped here so content areas turn light instead of staying pitch-black. */
-
-/* Main screen / page backgrounds */
-.app-theme-light .bg-\[\#050505\]  { background-color: #ffffff !important; }
-.app-theme-light .bg-\[\#060606\]  { background-color: #fafafa !important; }
-.app-theme-light .bg-\[\#080808\]  { background-color: #f8f8f8 !important; }
-
-/* Card / panel backgrounds */
-.app-theme-light .bg-\[\#0e0e0e\]  { background-color: #f2f2f2 !important; }
-.app-theme-light .bg-\[\#0d0d0d\]  { background-color: #f2f2f2 !important; }
-.app-theme-light .bg-\[\#0c0c0c\]  { background-color: #eeeeee !important; }
-.app-theme-light .bg-\[\#0b0b0b\]  { background-color: #eeeeee !important; }
-.app-theme-light .bg-\[\#111111\]  { background-color: #ebebeb !important; }
-.app-theme-light .bg-\[\#121212\]  { background-color: #ebebeb !important; }
-.app-theme-light .bg-\[\#131313\]  { background-color: #e8e8e8 !important; }
-.app-theme-light .bg-\[\#141414\]  { background-color: #e8e8e8 !important; }
-.app-theme-light .bg-\[\#151515\]  { background-color: #e5e5e5 !important; }
-.app-theme-light .bg-\[\#161616\]  { background-color: #e5e5e5 !important; }
-.app-theme-light .bg-\[\#171717\]  { background-color: #e2e2e2 !important; }
-.app-theme-light .bg-\[\#181818\]  { background-color: #e2e2e2 !important; }
-.app-theme-light .bg-\[\#1a1a1a\]  { background-color: #e0e0e0 !important; }
-.app-theme-light .bg-\[\#1c1c1c\]  { background-color: #dedede !important; }
-.app-theme-light .bg-\[\#1e1e1e\]  { background-color: #dadada !important; }
-
-/* Dark themed input fields */
-.app-theme-light .bg-\[\#15152e\]  { background-color: #f0f0f0 !important; }
-.app-theme-light .bg-\[\#0c0c14\]  { background-color: #f0f0f0 !important; }
-
-/* Dark with opacity variants */
-.app-theme-light .bg-\[\#050505\]\/45 { background-color: rgba(255,255,255,0.45) !important; }
-.app-theme-light .bg-\[\#0c0c0c\]\/80  { background-color: rgba(240,240,240,0.80) !important; }
-
-/* Sticky headers inside scrolling content */
-.app-theme-light [class*="sticky"][class*="bg-\[\#050505\]"]  { background-color: #ffffff !important; }
-.app-theme-light [class*="sticky"][class*="bg-\[\#0e0e0e\]"]  { background-color: #f2f2f2 !important; }
-
-/* Bottom sheets / modals */
-.app-theme-light [class*="rounded-t-3xl"][class*="bg-\[\#0d0d0d\]"],
-.app-theme-light [class*="rounded-t-3xl"][class*="bg-\[\#0e0e0e\]"] {
-  background-color: #f5f5f5 !important;
-}
-.app-theme-light [class*="rounded-3xl"][class*="bg-\[\#0c0c0c\]"],
-.app-theme-light [class*="rounded-3xl"][class*="bg-\[\#0e0e0e\]"] {
-  background-color: #f2f2f2 !important;
-}
-
-/* Inline style backgrounds set via style={{ background: '#050505' }} etc. won't be
-   caught by class selectors — those components must be handled individually or via
-   the CSS custom property trick below. Use [style*="background"] as a fallback for
-   the most common dark shades only (avoids overriding brand-color inline styles). */
-.app-theme-light [style*="background: #050505"],
-.app-theme-light [style*="background:#050505"],
-.app-theme-light [style*="background: rgb(5, 5, 5)"] {
-  background: #ffffff !important;
-}
-.app-theme-light [style*="background: #0e0e0e"],
-.app-theme-light [style*="background:#0e0e0e"] {
-  background: #f2f2f2 !important;
-}
-.app-theme-light [style*="background: #0d0d0d"],
-.app-theme-light [style*="background:#0d0d0d"] {
-  background: #f2f2f2 !important;
-}
-
-/* ── Modal / popup card backgrounds ─────────────────────────────────────────
-   bg-[#0a0a0a] used by "Create New Task" and "Profile Actions" popups.
-   bg-[#111] used by option buttons inside those modals. */
-.app-theme-light [class*="bg-[#0a0a0a]"] {
-  background-color: #ffffff !important;
-}
-.app-theme-light [class*="bg-[#111]"]:not([class*="bg-[#111111]"]):not([class*="bg-[#1116"]):not([class*="bg-[#1117"]):not([class*="bg-[#1118"]):not([class*="bg-[#1119"]) {
-  background-color: #f0f0f0 !important;
-}
-.app-theme-light [class*="hover:bg-[#161616]"]:hover {
-  background-color: #e4e4e4 !important;
-}
-
-/* ── Hamburger menu dropdown SVG icon colors ─────────────────────────────────
-   The dropdown has text-white which triggers a broad white stroke rule.
-   Override to dark gray, then restore brand colors at higher specificity. */
-.app-theme-light .menu-dropdown-container svg {
-  stroke: #374151 !important;
-}
-.app-theme-light .menu-dropdown-container svg[stroke*="#1D9E75"],
-.app-theme-light .menu-dropdown-container svg[fill*="#1D9E75"] {
-  stroke: #059669 !important;
-}
-.app-theme-light .menu-dropdown-container svg[stroke*="#059B52"],
-.app-theme-light .menu-dropdown-container svg[fill*="#059B52"] {
-  stroke: #dc2626 !important;
-}
-.app-theme-light .menu-dropdown-container svg[stroke*="#FAC775"] {
-  stroke: #d97706 !important;
-}
-.app-theme-light .menu-dropdown-container svg[stroke*="#8B5CF6"] {
-  stroke: #7c3aed !important;
-}
-
-/* -------------------------------------------------------------
- * DARK MODE — DEEP-EMERALD "3D" CANVAS
- * Remaps the near-black dark theme to a deep, glossy green surface with depth,
- * centrally (like the light block above) so we don't touch ~117 call sites.
- * Only the neutral greys are remapped; deliberately-colored accent cards
- * (blue #0d1117/#0a0f1e, purple #15152e/#131326, etc.) are left untouched.
- * ------------------------------------------------------------- */
-
-/* The app frame carries `app-theme-dark`. ONE solid deep-emerald base color for
-   the whole app; the living depth comes from the animated aurora layer
-   (.m360-app-bg) that sits behind all content. `isolation` contains that layer's
-   stacking so z-index:0 bg stays below the z-1 content. */
-.app-theme-dark {
-  background: #060f0a !important;   /* blackish-green base */
-  isolation: isolate;
-}
-
-/* Full-screen animated "3D" backdrop: slow-drifting DARK-green aurora glows behind
-   every screen — dim, so the app reads "black-green" with subtle depth, not bright
-   emerald. pointer-events:none; z-index:0 so content (z-1) and headers sit above. */
-.m360-app-bg {
-  position: absolute; inset: 0; z-index: 0;
-  pointer-events: none; overflow: hidden;
-}
-.m360-app-bg .m360-aurora { filter: blur(58px); }
-.m360-app-bg .m360-aurora-a {
-  width: 460px; height: 460px; top: -140px; left: -140px;
-  background: radial-gradient(circle, rgba(18,150,92,0.40) 0%, rgba(18,150,92,0) 70%);
-}
-.m360-app-bg .m360-aurora-b {
-  width: 560px; height: 560px; bottom: -190px; right: -160px;
-  background: radial-gradient(circle, rgba(9,120,70,0.44) 0%, rgba(9,120,70,0) 70%);
-}
-.m360-app-bg .m360-aurora-c {
-  width: 420px; height: 420px; top: 42%; left: -150px; right: auto;
-  background: radial-gradient(circle, rgba(14,150,95,0.32) 0%, rgba(14,150,95,0) 70%);
-}
-.m360-app-bg .m360-aurora-d {
-  position: absolute; border-radius: 50%; filter: blur(58px); will-change: transform, opacity;
-  width: 400px; height: 400px; top: 24%; right: -160px;
-  background: radial-gradient(circle, rgba(40,185,118,0.26) 0%, rgba(40,185,118,0) 70%);
-  animation: m360-aurora-c 18s ease-in-out infinite;
-}
-
-/* Full-bleed structural surfaces → transparent so the ONE animated backdrop shows
-   through on every screen (sticky headers keep their glassy rule below; cards stay
-   opaque so they float above the motion). */
-.app-theme-dark .bg-\[\#050505\],
-.app-theme-dark .bg-\[\#0a0a0a\],
-.app-theme-dark .bg-\[\#060202\] {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-/* …but full-screen overlays/modals (fixed|absolute inset-0 …) must stay OPAQUE —
-   re-fill them with the base colour (higher specificity than the transparent rule
-   above). Tab roots have no inset-0, so they remain transparent as intended. */
-.app-theme-dark [class*="inset-0"].bg-\[\#050505\],
-.app-theme-dark [class*="inset-0"].bg-\[\#0a0a0a\] {
-  background-color: #060f0a !important;
-}
-
-/* Glassy floating headers + bottom nav: content scrolls under them (depth) */
-.app-theme-dark [class*="sticky"][class*="bg-\[\#050505\]"],
-.app-theme-dark .bg-\[\#050505\]\/95 {
-  background-color: rgba(4,23,14,0.82) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-/* Raised, glossy emerald cards — top highlight + drop shadow so they float.
-   box-shadow is NOT !important, so accent cards with their own inline shadow win. */
-.app-theme-dark .bg-\[\#0e0e0e\],
-.app-theme-dark .bg-\[\#080808\],
-.app-theme-dark .bg-\[\#111111\],
-.app-theme-dark .bg-\[\#141414\],
-.app-theme-dark .bg-\[\#151515\] {
-  background-image: linear-gradient(160deg, #0d1f15, #081510) !important;
-  border-color: rgba(255,255,255,0.08);
-  box-shadow: 0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07);
-}
-
-/* Inline-style duplicates (style={{ background: '#050505' }} etc.) */
-/* NB: the browser normalizes inline `background:#hex` to `rgb(...)` in the style
-   attribute, so each shade needs its rgb() form too (as the light block does). */
-.app-theme-dark [style*="background: #050505"],
-.app-theme-dark [style*="background:#050505"],
-.app-theme-dark [style*="background: rgb(5, 5, 5)"],
-.app-theme-dark [style*="background: #0a0a0a"],
-.app-theme-dark [style*="background:#0a0a0a"],
-.app-theme-dark [style*="background: rgb(10, 10, 10)"] {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-.app-theme-dark [style*="background: #0e0e0e"],
-.app-theme-dark [style*="background:#0e0e0e"],
-.app-theme-dark [style*="background: rgb(14, 14, 14)"] {
-  background-image: linear-gradient(160deg, #0d1f15, #081510) !important;
-  box-shadow: 0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07);
-}
-
 /* Hide horizontal scrollbar on scrolling strips (prayer times, etc.) */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -923,11 +402,6 @@ html, body, #root {
   background: linear-gradient(160deg, var(--wash, transparent) 0%, transparent 55%), linear-gradient(160deg, #103020, #0a2114);
   box-shadow: 0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07);
 }
-.app-theme-light .m360-card {
-  border-color: rgba(0,0,0,0.06);
-  background: linear-gradient(160deg, var(--wash, transparent) 0%, transparent 60%), #ffffff;
-  box-shadow: 0 4px 18px rgba(0,0,0,0.05);
-}
 
 /* Profile next-Azan ring — green, static (no animation); soft green glow only. */
 .m360-nextring { filter: drop-shadow(0 0 7px rgba(16,185,129,0.40)); }
@@ -971,7 +445,6 @@ html, body, #root {
     margin: 16px 0; border-radius: 28px;
     box-shadow: 0 40px 100px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.06);
   }
-  .app-theme-light.m360-shell { box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
 }
 /* Larger base type on big screens (tablets) so content isn't tiny. */
 @media (min-width: 700px) and (max-width: 1199px) {
@@ -986,7 +459,46 @@ html, body, #root {
 /* Back/forward arrows point the reading direction in Arabic (RTL). */
 [dir="rtl"] .m360-dir-icon { transform: scaleX(-1); }
 
-/* Quran & Azan: deep-navy theme for the main shell. */
-.app-theme-dark.qa-navy {
-  background: linear-gradient(180deg, #16284a 0%, #1a2e52 45%, #1d3359 100%) !important;
+/* ── Themes ────────────────────────────────────────────────────────────────
+   Every colour in the app is one of these "r,g,b" triplets, used as
+   rgb(var(--x)) or rgba(var(--x),alpha). App.tsx sets data-theme on <html>, so
+   portals and sheets outside the shell follow it too.
+   fg text · acc brand (fills + accents) · acc-d darker end of gradients ·
+   acc2 positive/active · gold highlight · bad errors                         */
+:root, :root[data-theme="cream"] {
+  color-scheme: light;
+  --bg: 247,241,228; --bg2: 239,228,208; --card: 255,252,245; --panel: 255,252,245;
+  --fg: 27,42,32; --acc: 11,107,58; --acc-d: 8,80,43; --acc2: 11,107,58; --gold: 138,99,24; --bad: 185,28,28;
+}
+:root[data-theme="teal"] {
+  color-scheme: light;
+  --bg: 246,250,250; --bg2: 229,238,240; --card: 255,255,255; --panel: 255,255,255;
+  --fg: 22,38,43; --acc: 14,116,144; --acc-d: 11,88,110; --acc2: 14,116,144; --gold: 14,116,144; --bad: 185,28,28;
+}
+:root[data-theme="burgundy"] {
+  color-scheme: light;
+  --bg: 248,242,233; --bg2: 234,223,207; --card: 255,252,247; --panel: 255,252,247;
+  --fg: 42,30,28; --acc: 140,47,57; --acc-d: 106,32,41; --acc2: 140,47,57; --gold: 140,47,57; --bad: 185,28,28;
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: 18,22,20; --bg2: 11,14,12; --card: 29,35,32; --panel: 29,35,32;
+  --fg: 243,240,232; --acc: 24,140,84; --acc-d: 14,92,54; --acc2: 95,211,155; --gold: 230,193,105; --bad: 248,113,113;
+}
+/* Tailwind's text-white / bg-white/6 / border-white/10 mean "foreground" here. */
+:root { --color-white: rgb(var(--fg)); }
+/* Inside a filled accent card (or over a dark scrim) the foreground is white. */
+.on-solid { --fg: 255,255,255; --gold: 250,214,140; --color-white: #fff; }
+
+/* App shell: theme background under a faint eight-point-star lattice. */
+.qa-shell {
+  isolation: isolate;
+  color: rgb(var(--fg));
+  background: linear-gradient(180deg, rgb(var(--bg)), rgb(var(--bg2)));
+}
+.qa-shell::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .09;
+  background: rgb(var(--acc2));
+  -webkit-mask: var(--stars) 0 0 / 72px; mask: var(--stars) 0 0 / 72px;
+  --stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M18 18h36v36H18z'/%3E%3Cpath d='M18 18h36v36H18z' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='4.5'/%3E%3C/g%3E%3C/svg%3E");
 }

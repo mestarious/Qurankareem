@@ -10,7 +10,7 @@ interface Props {
   lang: 'en' | 'ar';
 }
 
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 
 function daysUntilRamadan(): number {
   const d = new Date();
@@ -64,9 +64,9 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
 
       {/* ── Ramadan Mode Banner ── */}
       {isRamadan && (
-        <div style={{
-          background: 'linear-gradient(135deg, #7C3AED 0%, #4C1D95 100%)',
-          borderRadius: 20, padding: '16px 20px', marginBottom: 12, color: '#fff',
+        <div className="on-solid" style={{
+          background: `linear-gradient(135deg, ${GREEN}, rgb(var(--acc-d)))`,
+          borderRadius: 20, padding: '16px 20px', marginBottom: 12, color: 'rgb(var(--fg))',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 24 }}>🌙</span>
@@ -103,15 +103,15 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
       {/* ── Days until Ramadan ── */}
       {!isRamadan && hToday.month === 8 && (
         <div style={{
-          background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.30)',
+          background: 'rgba(var(--acc),0.12)', border: '1px solid rgba(var(--acc),0.30)',
           borderRadius: 16, padding: '12px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 12,
         }}>
           <span style={{ fontSize: 24 }}>🌙</span>
           <div>
-            <div style={{ color: '#A78BFA', fontWeight: 900, fontSize: 14 }}>
+            <div style={{ color: 'rgb(var(--acc2))', fontWeight: 900, fontSize: 14 }}>
               {lang === 'ar' ? `رمضان بعد ${daysUntilRamadan()} يوم` : `Ramadan in ${daysUntilRamadan()} days`}
             </div>
-            <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: 12, marginTop: 2 }}>
+            <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 2 }}>
               {lang === 'ar' ? 'شعبان — استعد لاستقبال رمضان' : "Sha'ban — prepare your heart for Ramadan"}
             </div>
           </div>
@@ -119,7 +119,7 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
       )}
 
       {/* Today Hijri hero */}
-      <div style={{ background: `linear-gradient(150deg, ${GREEN}, #047A40)`, borderRadius: 20, padding: '16px 20px', color: '#fff' }}>
+      <div style={{ background: `linear-gradient(150deg, ${GREEN}, rgb(var(--acc-d)))`, borderRadius: 20, padding: '16px 20px', color: '#fff' }}>
         <div style={{ fontSize: 12, fontWeight: 700, opacity: .85, letterSpacing: 1, textTransform: 'uppercase' }}>
           {lang === 'ar' ? 'التاريخ الهجري' : 'Today (Hijri)'}
         </div>
@@ -136,27 +136,27 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
         const hhmm = `${String(fr.hour).padStart(2, '0')}:${String(fr.minute).padStart(2, '0')}`;
         const save = (next: { enabled: boolean; hour: number; minute: number }) => {
           onChangeState({ muslim: { ...mm, fastingReminders: next } as any });
-          syncFastingReminders({ ...mm, fastingReminders: next } as any).catch(() => {});
+          syncFastingReminders({ ...mm, fastingReminders: next } as any, lang).catch(() => {});
         };
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12,
-            background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 14, padding: '11px 14px' }}>
+            background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.08)', borderRadius: 14, padding: '11px 14px' }}>
             <span style={{ fontSize: 18, flexShrink: 0 }}>🌙</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>{lang === 'ar' ? 'تذكير الصيام المسنون' : 'Sunnah fasting reminder'}</div>
+              <div style={{ color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 13 }}>{lang === 'ar' ? 'تذكير الصيام المسنون' : 'Sunnah fasting reminder'}</div>
               {fr.enabled ? (
                 <input type="time" value={hhmm}
                   onChange={(e) => { const [h, mn] = (e.target as HTMLInputElement).value.split(':').map(Number); save({ enabled: true, hour: h || 0, minute: mn || 0 }); }}
-                  style={{ marginTop: 4, background: 'rgba(255,255,255,.06)', color: '#fff', border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, padding: '4px 8px', fontSize: 12, colorScheme: 'dark' }} />
+                  style={{ marginTop: 4, background: 'rgba(var(--fg),.06)', color: 'rgb(var(--fg))', border: '1px solid rgba(var(--fg),.12)', borderRadius: 8, padding: '4px 8px', fontSize: 12 }} />
               ) : (
-                <div style={{ color: 'rgba(255,255,255,.4)', fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 2 }}>
                   {lang === 'ar' ? 'ذكّرني ليلة الاثنين/الخميس والأيام البيض وعاشوراء وعرفة' : 'Remind me before Mon/Thu, White Days, Ashura & Arafah'}
                 </div>
               )}
             </div>
             <button onClick={() => save({ enabled: !fr.enabled, hour: fr.hour, minute: fr.minute })}
               style={{ width: 46, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer', flexShrink: 0,
-                background: fr.enabled ? GREEN : 'rgba(255,255,255,0.15)', position: 'relative', padding: 0 }}>
+                background: fr.enabled ? GREEN : 'rgba(var(--fg),0.15)', position: 'relative', padding: 0 }}>
               <span style={{ position: 'absolute', top: 3, left: fr.enabled ? 23 : 3, width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
             </button>
           </div>
@@ -174,9 +174,9 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
       {/* Month header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '20px 0 8px' }}>
         <button onClick={() => setCursor(new Date(year, month - 1, 1))} style={navBtn}>‹</button>
-        <div style={{ color: '#fff', fontWeight: 800, fontSize: 15, textAlign: 'center' }}>
+        <div style={{ color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 15, textAlign: 'center' }}>
           {cursor.toLocaleDateString(lang === 'ar' ? 'ar' : 'en-US', { month: 'long', year: 'numeric' })}
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>
+          <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', fontWeight: 600 }}>
             {hijriMonthLabel(toHijri(new Date(year, month, 15)).month, lang)}
           </div>
         </div>
@@ -185,7 +185,7 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
 
       {/* Weekday row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 4, marginBottom: 4 }}>
-        {dow.map((d, i) => <div key={i} style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,.4)', fontWeight: 700 }}>{d}</div>)}
+        {dow.map((d, i) => <div key={i} style={{ textAlign: 'center', fontSize: 12, color: 'rgba(var(--fg),0.6)', fontWeight: 700 }}>{d}</div>)}
       </div>
 
       {/* Grid */}
@@ -200,11 +200,11 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
           return (
             <button key={i} onClick={() => toggleFast(d)}
               style={{ aspectRatio: '1', borderRadius: 10, cursor: 'pointer', position: 'relative',
-                border: '1px solid ' + (isToday ? GREEN : 'rgba(255,255,255,.07)'),
-                background: fasted ? GREEN : hint ? 'rgba(5,155,82,.12)' : 'rgba(255,255,255,.03)',
+                border: '1px solid ' + (isToday ? GREEN : 'rgba(var(--fg),.07)'),
+                background: fasted ? GREEN : hint ? 'rgba(var(--acc),.12)' : 'rgb(var(--card))',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: fasted ? '#fff' : 'rgba(255,255,255,.85)' }}>{d.getDate()}</span>
-              <span style={{ fontSize: 12, color: fasted ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.4)' }}>{h.day}</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: fasted ? '#fff' : 'rgba(var(--fg),.85)' }}>{d.getDate()}</span>
+              <span style={{ fontSize: 12, color: fasted ? 'rgba(255,255,255,.8)' : 'rgba(var(--fg),.6)' }}>{h.day}</span>
               {fasted && <span style={{ position: 'absolute', top: 2, right: 3, fontSize: 12 }}>✓</span>}
               {!fasted && hint && <span style={{ position: 'absolute', top: 2, right: 3, width: 5, height: 5, borderRadius: '50%', background: GREEN }} />}
             </button>
@@ -215,14 +215,14 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, flexWrap: 'wrap' }}>
         <Legend color={GREEN} label={lang === 'ar' ? 'صمت' : 'Fasted'} />
         <Legend dot label={lang === 'ar' ? 'يُستحب صيامه' : 'Recommended'} />
-        <span style={{ marginLeft: 'auto', color: 'rgba(255,255,255,.6)', fontSize: 12 }}>
-          {lang === 'ar' ? 'هذا الشهر' : 'This month'}: <b style={{ color: '#fff' }}>{monthFasts}</b>
+        <span style={{ marginLeft: 'auto', color: 'rgba(var(--fg),.6)', fontSize: 12 }}>
+          {lang === 'ar' ? 'هذا الشهر' : 'This month'}: <b style={{ color: 'rgb(var(--fg))' }}>{monthFasts}</b>
         </span>
       </div>
 
       {fastingHint(today) && !fasts[ymd(today)] && (
-        <div style={{ marginTop: 14, background: 'rgba(5,155,82,.12)', border: `1px solid ${GREEN}`, borderRadius: 12, padding: '11px 14px', color: '#fff', fontSize: 13 }}>
-          {lang === 'ar' ? 'اليوم يُستحب صيامه: ' : 'Today is recommended to fast: '}<b>{fastingHint(today)!.reason}</b>
+        <div style={{ marginTop: 14, background: 'rgba(var(--acc),.12)', border: `1px solid ${GREEN}`, borderRadius: 12, padding: '11px 14px', color: 'rgb(var(--fg))', fontSize: 13 }}>
+          {lang === 'ar' ? 'اليوم يُستحب صيامه: ' : 'Today is recommended to fast: '}<b>{lang === 'ar' ? fastingHint(today)!.reasonAr : fastingHint(today)!.reason}</b>
         </div>
       )}
     </div>
@@ -230,24 +230,24 @@ export const HijriFasting: React.FC<Props> = ({ state, onChangeState, lang }) =>
 };
 
 const RamadanPill: React.FC<{ label: string; time: string; countdown: string; done: boolean; lang: 'en' | 'ar' }> = ({ label, time, countdown, done }) => (
-  <div style={{ flex: 1, background: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: '10px 12px' }}>
-    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', fontWeight: 700 }}>{label}</div>
-    <div style={{ fontSize: 16, color: '#fff', fontWeight: 900, marginTop: 2 }}>{time}</div>
-    <div style={{ fontSize: 12, color: done ? 'rgba(255,255,255,0.5)' : '#FAC775', fontWeight: 700, marginTop: 1 }}>
+  <div style={{ flex: 1, background: 'rgba(var(--fg),0.12)', borderRadius: 14, padding: '10px 12px' }}>
+    <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.65)', fontWeight: 700 }}>{label}</div>
+    <div style={{ fontSize: 16, color: 'rgb(var(--fg))', fontWeight: 900, marginTop: 2 }}>{time}</div>
+    <div style={{ fontSize: 12, color: done ? 'rgba(var(--fg),.6)' : 'rgb(var(--gold))', fontWeight: 700, marginTop: 1 }}>
       {done ? '✓ passed' : countdown}
     </div>
   </div>
 );
 
-const navBtn: React.CSSProperties = { background: 'rgba(255,255,255,.06)', color: '#fff', border: 'none', borderRadius: 10, width: 34, height: 34, fontSize: 18, cursor: 'pointer' };
+const navBtn: React.CSSProperties = { background: 'rgba(var(--fg),.06)', color: 'rgb(var(--fg))', border: 'none', borderRadius: 10, width: 34, height: 34, fontSize: 18, cursor: 'pointer' };
 const Pill: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 14, padding: '11px 14px' }}>
-    <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>{label}</div>
-    <div style={{ fontSize: 16, color: '#fff', fontWeight: 800, marginTop: 2 }}>{value}</div>
+  <div style={{ flex: 1, background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.07)', borderRadius: 14, padding: '11px 14px' }}>
+    <div style={{ fontSize: 12, color: 'rgba(var(--fg),0.6)', fontWeight: 600 }}>{label}</div>
+    <div style={{ fontSize: 16, color: 'rgb(var(--fg))', fontWeight: 800, marginTop: 2 }}>{value}</div>
   </div>
 );
 const Legend: React.FC<{ color?: string; dot?: boolean; label: string }> = ({ color, dot, label }) => (
-  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(255,255,255,.6)' }}>
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'rgba(var(--fg),.6)' }}>
     {dot ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: GREEN }} />
       : <span style={{ width: 11, height: 11, borderRadius: 3, background: color }} />}
     {label}

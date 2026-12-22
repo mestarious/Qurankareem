@@ -11,8 +11,8 @@ interface Props {
   lang: 'en' | 'ar';
 }
 
-const GREEN = '#059B52';
-const GOLD  = '#FAC775';
+const GREEN = 'rgb(var(--acc))';
+const GOLD  = 'rgb(var(--gold))';
 
 // Compass size
 const SIZE = 260;
@@ -109,12 +109,13 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
   const turnRight  = ((needle + 360) % 360) <= 180;
 
   const arrowColor = aligned ? GOLD : GREEN;
+  const arrowAt = (a: number) => `rgba(var(--${aligned ? 'gold' : 'acc'}),${a})`;
 
   return (
     <div style={{ padding: '14px 18px 28px', textAlign: 'center', overflowY: 'auto' }}>
 
       {/* Subtitle */}
-      <p style={{ color: 'rgba(255,255,255,.45)', fontSize: 12, margin: '0 0 20px', lineHeight: 1.5 }}>
+      <p style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, margin: '0 0 20px', lineHeight: 1.5 }}>
         {qibla != null
           ? `${A('اتجاه القبلة', 'Qibla')} ${Math.round(qibla)}° ${A('من الشمال', 'from North')}`
           : A('حدّد موقعك أولاً', 'Set your location first')}
@@ -126,12 +127,12 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
         {/* Outer ring */}
         <div style={{
           position: 'absolute', inset: 0, borderRadius: '50%',
-          border: `2px solid ${aligned ? GOLD + '60' : 'rgba(255,255,255,.15)'}`,
+          border: `2px solid ${aligned ? 'rgba(var(--gold),0.38)' : 'rgba(var(--fg),.15)'}`,
           background: aligned
-            ? `radial-gradient(circle, ${GOLD}0A 0%, transparent 70%)`
-            : 'radial-gradient(circle, rgba(5,155,82,.07) 0%, transparent 70%)',
+            ? `radial-gradient(circle, rgba(var(--gold),0.04) 0%, transparent 70%)`
+            : 'radial-gradient(circle, rgba(var(--acc),.07) 0%, transparent 70%)',
           transition: 'border-color .4s, background .4s',
-          boxShadow: aligned ? `0 0 30px ${GOLD}25` : 'none',
+          boxShadow: aligned ? `0 0 30px rgba(var(--gold),0.15)` : 'none',
         }} />
 
         {/* Tick marks × 12 */}
@@ -145,7 +146,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
               transform: `translateX(-50%) rotate(${i * 30}deg)`,
               width: major ? 2 : 1,
               height: major ? 12 : 8,
-              background: major ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.18)',
+              background: major ? 'rgba(var(--fg),.45)' : 'rgba(var(--fg),.18)',
               borderRadius: 1,
             }} />
           );
@@ -161,10 +162,10 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
           transition: heading != null ? 'transform .15s linear' : 'none',
         }}>
           {[
-            { label: 'N', col: GREEN, top: 16, left: R - 7 },
-            { label: 'E', col: 'rgba(255,255,255,.4)', top: R - 8, left: SIZE - 20 },
-            { label: 'S', col: 'rgba(255,255,255,.4)', top: SIZE - 26, left: R - 6 },
-            { label: 'W', col: 'rgba(255,255,255,.4)', top: R - 8, left: 8 },
+            { label: 'N', col: GREEN, top: 24, left: R - 5 },
+            { label: 'E', col: 'rgba(var(--fg),.6)', top: R - 8, left: SIZE - 36 },
+            { label: 'S', col: 'rgba(var(--fg),.6)', top: SIZE - 42, left: R - 6 },
+            { label: 'W', col: 'rgba(var(--fg),.6)', top: R - 8, left: 26 },
           ].map(c => (
             <span key={c.label} style={{
               position: 'absolute', top: c.top, left: c.left,
@@ -185,7 +186,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
           width: 0, height: 0,
           borderLeft: '7px solid transparent',
           borderRight: '7px solid transparent',
-          borderTop: `11px solid ${aligned ? GOLD : 'rgba(255,255,255,.55)'}`,
+          borderTop: `11px solid ${aligned ? GOLD : 'rgba(var(--fg),.55)'}`,
           transition: 'border-top-color .4s',
         }} />
 
@@ -205,7 +206,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
             position: 'absolute',
             left: -2, top: -(R - 42),
             width: 4, height: R - 60,
-            background: `linear-gradient(to top, transparent, ${arrowColor}AA, ${arrowColor})`,
+            background: `linear-gradient(to top, transparent, ${arrowAt(.67)}, ${arrowColor})`,
             borderRadius: '3px 3px 0 0',
           }} />
           {/* Ka'ba at the tip — this is the Qibla */}
@@ -215,7 +216,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
             fontSize: 26,
             filter: aligned
               ? `drop-shadow(0 0 12px ${GOLD}) drop-shadow(0 0 6px ${GOLD})`
-              : `drop-shadow(0 0 4px ${GREEN}80)`,
+              : `drop-shadow(0 0 4px rgba(var(--acc),0.5))`,
             transition: 'filter .4s',
           }}>
             🕋
@@ -225,7 +226,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
             position: 'absolute',
             left: -1.5, top: 6,
             width: 3, height: R - 78,
-            background: `linear-gradient(to bottom, ${arrowColor}55, transparent)`,
+            background: `linear-gradient(to bottom, ${arrowAt(.33)}, transparent)`,
             borderRadius: '0 0 3px 3px',
           }} />
         </div>
@@ -236,7 +237,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
           transform: 'translate(-50%, -50%)',
           width: 14, height: 14, borderRadius: '50%',
           background: arrowColor,
-          boxShadow: `0 0 10px ${arrowColor}80`,
+          boxShadow: `0 0 10px ${arrowAt(.5)}`,
           transition: 'background .4s, box-shadow .4s',
         }} />
 
@@ -247,7 +248,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
             transform: 'translateX(-50%)',
             fontSize: aligned ? 16 : 22,
             fontWeight: 900,
-            color: aligned ? GOLD : '#fff',
+            color: aligned ? GOLD : 'rgb(var(--fg))',
             letterSpacing: -.5,
             transition: 'color .4s, font-size .2s',
           }}>
@@ -266,7 +267,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
               {busy ? '…' : A('تحديد الموقع للقبلة', 'Set Location for Qibla')}
             </button>
             {locErr && (
-              <p style={{ color: '#f87171', fontSize: 12, margin: 0, lineHeight: 1.5 }}>
+              <p style={{ color: 'rgb(var(--bad))', fontSize: 12, margin: 0, lineHeight: 1.5 }}>
                 {locErr === 'denied'
                   ? A('تم رفض إذن الموقع. فعّله من إعدادات الهاتف > التطبيقات > Quran & Azan > الأذونات.',
                       'Location permission denied. Enable it in Settings > Apps > Quran & Azan > Permissions.')
@@ -288,8 +289,8 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
                   {A('📍 تشغيل الموقع (GPS)', '📍 Turn on Location')}
                 </button>
                 <button onClick={() => AppBlocker.openAppSettings().catch(() => {})}
-                  style={{ background: 'rgba(255,255,255,.06)', color: '#fff', fontWeight: 800,
-                    border: '1px solid rgba(255,255,255,.15)', borderRadius: 12, padding: '9px 15px', fontSize: 13, cursor: 'pointer' }}>
+                  style={{ background: 'rgba(var(--fg),.06)', color: 'rgb(var(--fg))', fontWeight: 800,
+                    border: '1px solid rgba(var(--fg),.15)', borderRadius: 12, padding: '9px 15px', fontSize: 13, cursor: 'pointer' }}>
                   {A('⚙️ إذن التطبيق', '⚙️ App permission')}
                 </button>
               </div>
@@ -297,7 +298,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
           </div>
         ) : heading == null ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-            <p style={{ color: 'rgba(255,255,255,.5)', fontSize: 13, margin: 0 }}>
+            <p style={{ color: 'rgba(var(--fg),0.6)', fontSize: 13, margin: 0 }}>
               {A('فعّل البوصلة لرؤية الاتجاه في الوقت الفعلي', 'Enable compass for live direction')}
             </p>
             <button onClick={start} disabled={busy}
@@ -311,7 +312,7 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
             {A('أنت تواجه القبلة — استقم وصلّ', 'You are facing the Qibla — align and pray')}
           </div>
         ) : (
-          <div style={{ color: '#fff', fontWeight: 800, fontSize: 16 }}>
+          <div style={{ color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 16 }}>
             {turnRight
               ? A(`↻ استدر ${shortAngle}° يميناً`, `↻ Turn ${shortAngle}° right`)
               : A(`↺ استدر ${shortAngle}° يساراً`, `↺ Turn ${shortAngle}° left`)}
@@ -320,12 +321,12 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
       </div>
 
       {needsPerm && (
-        <p style={{ color: '#f87171', fontSize: 12, marginTop: 14 }}>
+        <p style={{ color: 'rgb(var(--bad))', fontSize: 12, marginTop: 14 }}>
           {A('الرجاء السماح بالوصول إلى بوصلة الجهاز.', 'Please allow motion & orientation access.')}
         </p>
       )}
 
-      <p style={{ color: 'rgba(255,255,255,.3)', fontSize: 12, marginTop: 20, lineHeight: 1.6 }}>
+      <p style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 20, lineHeight: 1.6 }}>
         {A('حرّك الهاتف على شكل رقم 8 لمعايرة البوصلة', 'Move your phone in a figure-8 to calibrate the compass')}
       </p>
     </div>

@@ -19,7 +19,7 @@ interface Props {
     hideBack?: boolean };
 }
 
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 
 // ── Bead skins ───────────────────────────────────────────────────────────────
 // Each skin is a glossy 3D sphere built from a radial gradient (hi → mid → lo)
@@ -313,24 +313,24 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
         {custom && !custom.hideBack && (
           <button onClick={custom.onBack} aria-label={A('رجوع إلى الذكر', 'Back to the dhikr')}
             style={{ marginInlineEnd: 'auto', background: 'none', border: 'none', cursor: 'pointer',
-              color: GREEN, fontSize: 14, fontWeight: 800, padding: '6px 2px' }}>
+              color: 'rgb(var(--acc2))', fontSize: 14, fontWeight: 800, padding: '6px 2px' }}>
             {A('→ رجوع', '← Back')}
           </button>
         )}
         <button onClick={reset} aria-label={A('إعادة الضبط','reset')}
-          style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)',
-            borderRadius: 10, width: 38, height: 38, cursor: 'pointer', color: '#fff', fontSize: 17 }}>
+          style={{ background: 'rgba(var(--fg),.06)', border: '1px solid rgba(var(--fg),.12)',
+            borderRadius: 10, width: 38, height: 38, cursor: 'pointer', color: 'rgb(var(--fg))', fontSize: 17 }}>
           ↺
         </button>
         <button onClick={toggleMute} aria-label={A('الصوت','sound')}
-          style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)',
-            borderRadius: 10, width: 38, height: 38, cursor: 'pointer', color: '#fff', fontSize: 16 }}>
+          style={{ background: 'rgba(var(--fg),.06)', border: '1px solid rgba(var(--fg),.12)',
+            borderRadius: 10, width: 38, height: 38, cursor: 'pointer', color: 'rgb(var(--fg))', fontSize: 16 }}>
           {muted ? '🔇' : '🔊'}
         </button>
       </div>
 
       {/* ── Loop badge ── */}
-      <div style={{ textAlign: 'center', color: 'rgba(255,255,255,.55)', fontSize: 14, fontWeight: 700, marginTop: 2 }}>
+      <div style={{ textAlign: 'center', color: 'rgba(var(--fg),0.6)', fontSize: 14, fontWeight: 700, marginTop: 2 }}>
         {A('الجولة', 'Loop')} {loop}
       </div>
 
@@ -338,31 +338,31 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 6 }}>
         <div style={{ position: 'relative', width: 176, height: 176 }}>
           <svg width={176} height={176} viewBox="0 0 176 176" style={{ transform: 'rotate(-90deg)' }}>
-            <circle cx={88} cy={88} r={80} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={9} />
+            <circle cx={88} cy={88} r={80} fill="none" stroke="rgba(var(--fg),.08)" strokeWidth={9} />
             <circle cx={88} cy={88} r={80} fill="none" stroke={GREEN} strokeWidth={9} strokeLinecap="round"
               strokeDasharray={2 * Math.PI * 80}
               strokeDashoffset={2 * Math.PI * 80 * (1 - (complete ? 1 : inLoop / safeTarget))}
               style={{ transition: 'stroke-dashoffset .25s ease', filter: pulse ? `drop-shadow(0 0 6px ${GREEN})` : 'none' }} />
           </svg>
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ fontSize: 58, fontWeight: 900, color: GREEN, lineHeight: 1,
+            <div style={{ fontSize: 58, fontWeight: 900, color: 'rgb(var(--acc2))', lineHeight: 1,
               transform: pulse ? 'scale(1.08)' : 'scale(1)', transition: 'transform .12s ease' }}>
               {String(inLoop).padStart(2, '0')}
             </div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'rgba(255,255,255,.5)', fontSize: 16, fontWeight: 700, marginTop: 2 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'rgba(var(--fg),0.6)', fontSize: 16, fontWeight: 700, marginTop: 2 }}>
               {editing ? (
                 <input
                   type="number" min={1} autoFocus value={target}
                   onChange={(e) => setTarget(Math.max(1, Number(e.target.value) || 1))}
                   onBlur={() => setEditing(false)}
                   onKeyDown={(e) => { if (e.key === 'Enter') setEditing(false); }}
-                  style={{ width: 54, background: '#0c1a12', color: '#fff', border: `1px solid ${GREEN}`,
+                  style={{ width: 54, background: 'rgb(var(--panel))', color: 'rgb(var(--fg))', border: `1px solid ${GREEN}`,
                     borderRadius: 8, padding: '2px 6px', fontSize: 15, textAlign: 'center' }} />
               ) : (
                 <span>/ {safeTarget}</span>
               )}
               <button onClick={() => setEditing((v) => !v)} aria-label={A('تعديل الهدف','edit target')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,.5)', fontSize: 14, padding: 2 }}>
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(var(--fg),0.6)', fontSize: 14, padding: 2 }}>
                 ✎
               </button>
             </div>
@@ -373,21 +373,21 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
       {/* ── Current dhikr text (long azkar get a smaller, scrollable box) ── */}
       {custom ? (
         <div style={{ marginTop: 10 }}>
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,.5)', fontSize: 12, fontWeight: 800 }}>{custom.title}</div>
-          <div style={{ textAlign: 'center', color: '#fff', fontWeight: 700, direction: 'rtl', fontFamily: 'serif',
+          <div style={{ textAlign: 'center', color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 800 }}>{custom.title}</div>
+          <div style={{ textAlign: 'center', color: 'rgb(var(--fg))', fontWeight: 700, direction: 'rtl', fontFamily: 'serif',
             fontSize: custom.ar.length > 140 ? 16 : custom.ar.length > 60 ? 19 : 24, lineHeight: 1.9,
             maxHeight: 150, overflowY: 'auto', marginTop: 6, padding: '8px 12px', borderRadius: 14,
-            background: 'rgba(5,155,82,.08)', border: '1px solid rgba(5,155,82,.2)' }}>
+            background: 'rgba(var(--acc),.08)', border: '1px solid rgba(var(--acc),.2)' }}>
             {custom.ar}
           </div>
           {custom.translation && (
-            <div style={{ textAlign: 'center', color: 'rgba(255,255,255,.55)', fontSize: 12.5, lineHeight: 1.5, marginTop: 8, padding: '0 6px' }}>
+            <div style={{ textAlign: 'center', color: 'rgba(var(--fg),0.6)', fontSize: 12.5, lineHeight: 1.5, marginTop: 8, padding: '0 6px' }}>
               {custom.translation}
             </div>
           )}
         </div>
       ) : (
-        <div style={{ textAlign: 'center', fontSize: 22, color: '#fff', fontWeight: 800,
+        <div style={{ textAlign: 'center', fontSize: 22, color: 'rgb(var(--fg))', fontWeight: 800,
           direction: 'rtl', marginTop: 8, fontFamily: 'serif' }}>
           {preset.ar}
         </div>
@@ -408,27 +408,27 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
               @keyframes m360swipehand { 0% { transform: translateX(-34px); opacity: 0; } 18% { opacity: 1; } 82% { opacity: 1; } 100% { transform: translateX(34px); opacity: 0; } }
               @keyframes m360swipearrow { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
             `}</style>
-            <div onClick={dismissSwipeTeach}
+            <div onClick={dismissSwipeTeach} className="on-solid"
               style={{ position: 'absolute', inset: 0, zIndex: 20, display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center', gap: 2,
-                background: 'rgba(0,0,0,0.55)', borderRadius: 14, cursor: 'pointer' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                background: 'rgba(0,0,0,0.72)', borderRadius: 14, cursor: 'pointer' }}>
+              <div dir="ltr" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontSize: 30, animation: 'm360swipehand 1.6s ease-in-out infinite' }}>👉</span>
                 {[0, 1, 2].map(i => (
-                  <span key={i} style={{ color: GREEN, fontSize: 24, fontWeight: 900,
+                  <span key={i} style={{ color: '#fff', fontSize: 24, fontWeight: 900,
                     animation: `m360swipearrow 1.1s ease-in-out ${i * 0.18}s infinite` }}>›</span>
                 ))}
               </div>
-              <div style={{ color: '#fff', fontWeight: 800, fontSize: 13, marginTop: 8, textShadow: '0 1px 3px #000' }}>
+              <div style={{ color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 13, marginTop: 8, textShadow: '0 1px 3px #000' }}>
                 {A('اسحب لليمين لبدء العدّ', 'Swipe right to start counting')}
               </div>
-              <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 2 }}>
+              <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 2 }}>
                 {A('اضغط للمتابعة', 'tap to continue')}
               </div>
             </div>
           </>
         )}
-        <div style={{ textAlign: 'center', color: complete ? GREEN : 'rgba(255,255,255,.4)',
+        <div style={{ textAlign: 'center', color: complete ? 'rgb(var(--acc2))' : 'rgba(var(--fg),.6)',
           fontSize: 13, marginTop: 14, fontWeight: complete ? 800 : 500, lineHeight: 1.5 }}>
           {complete
             ? A('✓ اكتملت الجولة', '✓ Loop complete')
@@ -446,9 +446,9 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
         {PRESETS.map((p) => (
           <button key={p.id} onClick={() => pickPreset(p)}
             style={{ padding: '6px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-              border: `1px solid ${p.id === presetId ? GREEN : 'rgba(255,255,255,.12)'}`,
-              background: p.id === presetId ? 'rgba(5,155,82,.16)' : 'transparent',
-              color: p.id === presetId ? '#fff' : 'rgba(255,255,255,.6)' }}>
+              border: `1px solid ${p.id === presetId ? GREEN : 'rgba(var(--fg),.12)'}`,
+              background: p.id === presetId ? 'rgba(var(--acc),.16)' : 'transparent',
+              color: p.id === presetId ? 'rgb(var(--fg))' : 'rgba(var(--fg),.6)' }}>
             {A(p.ar, p.en)}
           </button>
         ))}
@@ -469,7 +469,7 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
                   <BeadSphere gid={`tray-${b.id}`} skin={b} cx={23} cy={22} r={19} />
                 </svg>
               </div>
-              <span style={{ fontSize: 12, fontWeight: 700, color: active ? '#fff' : 'rgba(255,255,255,.45)' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: active ? 'rgb(var(--fg))' : 'rgba(var(--fg),.6)' }}>
                 {A(b.nameAr, b.nameEn)}
               </span>
             </button>
@@ -478,10 +478,10 @@ export const Dhikr: React.FC<Props> = ({ state, onChangeState, lang, custom }) =
       </div>
 
       {/* ── Stats ── */}
-      <div style={{ marginTop: 16, textAlign: 'center', color: 'rgba(255,255,255,.5)', fontSize: 13 }}>
-        {A('اليوم', 'Today')}: <b style={{ color: '#fff' }}>{todayCount}</b>
+      <div style={{ marginTop: 16, textAlign: 'center', color: 'rgba(var(--fg),0.6)', fontSize: 13 }}>
+        {A('اليوم', 'Today')}: <b style={{ color: 'rgb(var(--fg))' }}>{todayCount}</b>
         {' · '}
-        {A('الإجمالي', 'All-time')}: <b style={{ color: '#fff' }}>{m.dhikrTotal || 0}</b>
+        {A('الإجمالي', 'All-time')}: <b style={{ color: 'rgb(var(--fg))' }}>{m.dhikrTotal || 0}</b>
       </div>
     </div>
   );

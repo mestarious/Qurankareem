@@ -10,7 +10,7 @@ interface Props {
   onGoBack?: () => void;
 }
 
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 
 interface IslamicEvent {
   id: string;
@@ -139,14 +139,14 @@ export const IslamicEvents: React.FC<Props> = ({ lang, onGoBack }) => {
         {onGoBack && (
           <button onClick={onGoBack} aria-label="Back"
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0,
-              color: GREEN, fontSize: 28, lineHeight: 1, flexShrink: 0, zIndex: 1 }}>
+              color: 'rgb(var(--acc2))', fontSize: 28, lineHeight: 1, flexShrink: 0, zIndex: 1 }}>
             ‹
           </button>
         )}
         <div style={{ position: 'absolute', left: 0, right: 0, display: 'flex', justifyContent: 'center',
           alignItems: 'center', gap: 8, pointerEvents: 'none' }}>
           <span style={{ fontSize: 20 }}>🗓</span>
-          <span style={{ color: '#fff', fontWeight: 900, fontSize: 18 }}>
+          <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 18 }}>
             {A('المناسبات الإسلامية', 'Islamic Events')}
           </span>
         </div>
@@ -154,8 +154,8 @@ export const IslamicEvents: React.FC<Props> = ({ lang, onGoBack }) => {
 
       {/* Countdown hero */}
       {upcoming && (
-        <div style={{ background: `linear-gradient(135deg, ${GREEN}, #047A40)`, borderRadius: 20,
-          padding: '18px 20px', marginBottom: 16, color: '#fff' }}>
+        <div className="on-solid" style={{ background: `linear-gradient(135deg, ${GREEN}, rgb(var(--acc-d)))`, borderRadius: 20,
+          padding: '18px 20px', marginBottom: 16, color: 'rgb(var(--fg))' }}>
           <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, opacity: .8 }}>
             {A('القادم', 'Coming up')}
           </div>
@@ -181,7 +181,7 @@ export const IslamicEvents: React.FC<Props> = ({ lang, onGoBack }) => {
       )}
 
       {/* All events list */}
-      <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase',
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),0.6)', textTransform: 'uppercase',
         letterSpacing: 1, marginBottom: 8 }}>
         {A('جميع المناسبات', 'All Events')}
       </div>
@@ -192,18 +192,18 @@ export const IslamicEvents: React.FC<Props> = ({ lang, onGoBack }) => {
           const isSoon = next!.days <= 7;
           return (
             <div key={ev.id}
-              style={{ background: isToday ? `${GREEN}22` : 'rgba(255,255,255,.04)',
-                border: `1px solid ${isToday ? GREEN + '60' : 'rgba(255,255,255,.07)'}`,
+              style={{ background: isToday ? `rgba(var(--acc),0.13)` : 'rgb(var(--card))',
+                border: `1px solid ${isToday ? 'rgba(var(--acc),0.38)' : 'rgba(var(--fg),.07)'}`,
                 borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ fontSize: 26, flexShrink: 0 }}>{ev.emoji}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ color: isToday ? GREEN : '#fff', fontWeight: 700, fontSize: 14 }}>
+                <div style={{ color: isToday ? 'rgb(var(--acc2))' : 'rgb(var(--fg))', fontWeight: 700, fontSize: 14 }}>
                   {A(ev.arName, ev.enName)}
                 </div>
-                <div style={{ color: 'rgba(255,255,255,.45)', fontSize: 12, marginTop: 2 }}>
+                <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 2 }}>
                   {ev.hijriDate} · {formatDate(next!.date, lang)}
                 </div>
-                <div style={{ color: 'rgba(255,255,255,.35)', fontSize: 12, marginTop: 1 }}>{ev.enDesc}</div>
+                <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginTop: 1 }}>{ev.enDesc}</div>
               </div>
               <div style={{ flexShrink: 0, textAlign: 'center' }}>
                 {isToday ? (
@@ -211,10 +211,10 @@ export const IslamicEvents: React.FC<Props> = ({ lang, onGoBack }) => {
                     fontSize: 12, fontWeight: 800 }}>{A('اليوم', 'Today')}</span>
                 ) : (
                   <>
-                    <div style={{ color: isSoon ? '#FBBF24' : 'rgba(255,255,255,.6)', fontWeight: 800, fontSize: 18, lineHeight: 1 }}>
+                    <div style={{ color: isSoon ? 'rgb(var(--gold))' : 'rgba(var(--fg),.6)', fontWeight: 800, fontSize: 18, lineHeight: 1 }}>
                       {next!.days}
                     </div>
-                    <div style={{ color: 'rgba(255,255,255,.35)', fontSize: 12 }}>{A('يوم', 'days')}</div>
+                    <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12 }}>{A('يوم', 'days')}</div>
                   </>
                 )}
               </div>

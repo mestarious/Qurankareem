@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { QuranReader, loadLastQuranPos } from './QuranReader';
 import { loadReciterId, loadTafsirSlug, loadRate } from './quranShared';
 
-const GREEN = '#059B52';
+const GREEN = 'rgb(var(--acc))';
 
 // ── Error boundary: keep a render crash from blacking out the whole app ───────
 class VerseErrorBoundary extends React.Component<
@@ -21,22 +21,22 @@ class VerseErrorBoundary extends React.Component<
     if (!this.state.crashed) return this.props.children;
     const ar = this.props.lang === 'ar';
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#0d1117' }}>
-        <div style={{ padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,.08)', flexShrink: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'rgb(var(--bg))' }}>
+        <div style={{ padding: '10px 14px', borderBottom: '1px solid rgba(var(--fg),.08)', flexShrink: 0 }}>
           <button onClick={this.props.onBack}
-            style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.12)',
-              borderRadius: 10, width: 36, height: 36, color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer' }}>
+            style={{ background: 'rgba(var(--fg),.08)', border: '1px solid rgba(var(--fg),.12)',
+              borderRadius: 10, width: 36, height: 36, color: 'rgb(var(--fg))', fontSize: 22, lineHeight: 1, cursor: 'pointer' }}>
             ‹
           </button>
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
           justifyContent: 'center', textAlign: 'center', padding: 28, gap: 14 }}>
           <span style={{ fontSize: 34 }}>⚠️</span>
-          <p style={{ color: '#f87171', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
+          <p style={{ color: 'rgb(var(--bad))', fontSize: 14, lineHeight: 1.6, margin: 0 }}>
             {ar ? 'تعذّر عرض القرآن. حاول مرة أخرى.' : 'Could not display the Quran. Please try again.'}
           </p>
           <button onClick={this.props.onBack}
-            style={{ marginTop: 4, background: `${GREEN}22`, border: `1px solid ${GREEN}55`, color: '#fff',
+            style={{ marginTop: 4, background: `rgba(var(--acc),0.13)`, border: `1px solid rgba(var(--acc),0.33)`, color: 'rgb(var(--fg))',
               borderRadius: 12, padding: '9px 18px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
             {ar ? 'رجوع' : 'Back'}
           </button>
