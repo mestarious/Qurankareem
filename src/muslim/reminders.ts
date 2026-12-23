@@ -546,7 +546,11 @@ async function armExtra(m: MuslimState | undefined): Promise<void> {
 // Dedicated adhkar alarm band (5400001 morning, 5400002 evening) — read by the
 // native dismiss path to deep-link into the adhkar screen.
 export const ADHKAR_ALARM_IDS = [5400001, 5400002];
-export async function syncAdhkarReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+// Queued like the adhan sync: an older run finishing late would re-arm a reminder just switched off.
+export function syncAdhkarReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+  return queued(() => armAdhkar(m, lang));
+}
+async function armAdhkar(m: MuslimState | undefined, lang: 'en' | 'ar'): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   // Clean up the old-style silent notifications and any existing adhkar alarms.
   for (const id of [3410, 3411]) { try { await LocalNotifications.cancel({ notifications: [{ id }] }); } catch { /* ignore */ } }
@@ -583,7 +587,10 @@ export async function syncAdhkarReminders(m: MuslimState | undefined, lang: 'en'
 }
 
 // ── Sunnah fasting reminders (evening before each recommended fast day) ──────
-export async function syncFastingReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+export function syncFastingReminders(m: MuslimState | undefined, lang: 'en' | 'ar' = 'en'): Promise<void> {
+  return queued(() => armFasting(m, lang));
+}
+async function armFasting(m: MuslimState | undefined, lang: 'en' | 'ar'): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   const ids = [3420, 3421, 3422, 3423, 3424, 3425, 3426];
   for (const id of ids) { try { await LocalNotifications.cancel({ notifications: [{ id }] }); } catch { /* ignore */ } }

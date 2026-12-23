@@ -554,6 +554,9 @@ public final class AlarmMissionGate {
         Intent main = new Intent(appCtx, MainActivity.class);
         main.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         main.putExtra("alarmDismissed", true);
+        // Same adhkar deep link as AlarmRingActivity; the overlay is the usual dismiss path.
+        if (alarmId == 5400001) main.putExtra("openAdhkar", "morning");
+        else if (alarmId == 5400002) main.putExtra("openAdhkar", "evening");
         try { appCtx.startActivity(main); } catch (Exception ignored) {}
         hide(appCtx);
     }
