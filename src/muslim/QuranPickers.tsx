@@ -3,6 +3,7 @@
 // offline use.
 import React, { useEffect, useRef, useState } from 'react';
 import { saveBlob, hasKey, deleteByPrefix, saveJSON, getJSON } from '../utils/quranOffline';
+import { safePad } from '../utils/safeArea';
 import {
   RECITERS, TAFSIRS, TAFSIR_LANGS, AYAH_COUNTS, ayahUrl, surahUrl, fetchAyahTafsir,
   audioAllKey, tafAllKey, tafKey, isNetErr, type Reciter,
@@ -42,8 +43,8 @@ const pct = (d: Progress) => Math.round((d.done / Math.max(1, d.total)) * 100);
 
 const Shell: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }> = ({ title, onClose, children, footer }) => (
   <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column',
-    justifyContent: 'center', padding: 14, fontFamily: "'Space Grotesk Variable', system-ui, sans-serif" }}>
-    <div onClick={(e) => e.stopPropagation()} style={{ background: 'rgb(var(--panel))', borderRadius: 20, maxHeight: '86vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    justifyContent: 'center', padding: safePad(14), fontFamily: "'Space Grotesk Variable', system-ui, sans-serif" }}>
+    <div onClick={(e) => e.stopPropagation()} style={{ background: 'rgb(var(--panel))', borderRadius: 20, maxHeight: '86vh', width: '100%', maxWidth: 560, marginInline: 'auto', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', padding: '14px 16px 12px', borderBottom: '1px solid rgba(var(--fg),.08)', flexShrink: 0 }}>
         <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 16, flex: 1 }}>{title}</span>
         <button onClick={onClose} aria-label="close" style={{ background: 'rgba(var(--fg),.08)', border: '1px solid rgba(var(--fg),.12)',

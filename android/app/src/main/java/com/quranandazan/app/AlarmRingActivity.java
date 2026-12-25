@@ -295,6 +295,21 @@ public class AlarmRingActivity extends ComponentActivity implements SensorEventL
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         NativeScreenInsets.apply(scroll);
+        // Tablets / landscape: keep the controls in a centred column instead of
+        // stretching them across the whole screen.
+        scroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, oR, ob) -> {
+            int side = dp(20) + Math.max(0, (r - l - v.getPaddingLeft() - v.getPaddingRight() - dp(560)) / 2);
+            if (root.getPaddingLeft() != side)
+                v.post(() -> root.setPadding(side, root.getPaddingTop(), side, root.getPaddingBottom()));
+        });
+        if (Build.VERSION.SDK_INT < 35) {
+            // Edge-to-edge below Android 15 too (35+ enforces it); the insets
+            // listener above keeps the content clear of the bars.
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        }
         setContentView(scroll);
         startClock();
 

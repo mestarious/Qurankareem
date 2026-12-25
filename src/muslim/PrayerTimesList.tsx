@@ -13,6 +13,7 @@ import {
   withNewCoords, computeDay, type PrayerKey,
 } from './prayer';
 import { startAlarmChime, stopAlarmChime } from '../utils/audio';
+import { safePad } from '../utils/safeArea';
 
 const GREEN = 'rgb(var(--acc))';
 
@@ -420,11 +421,11 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
   return (
     <div
       style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column',
-        justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,0.65)' }}
+        justifyContent: 'center', padding: safePad(16), background: 'rgba(0,0,0,0.65)' }}
       onClick={(e) => { if (e.target === e.currentTarget) { stopPreview(); onClose(); } }}
     >
       <div style={{ background: 'rgb(var(--panel))', borderRadius: 20,
-        maxHeight: '88vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        maxHeight: '88vh', width: '100%', maxWidth: 560, marginInline: 'auto', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
         {/* Handle */}
         <div style={{ width: 36, height: 4, borderRadius: 9999, background: 'rgba(var(--fg),0.15)',
@@ -722,11 +723,11 @@ const CitySearchSheet: React.FC<{
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column',
-      justifyContent: 'center', padding: 16, background: 'rgba(0,0,0,0.65)' }}
+      justifyContent: 'center', padding: safePad(16), background: 'rgba(0,0,0,0.65)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div style={{ background: 'rgb(var(--panel))', borderRadius: 20, maxHeight: '82vh',
-        display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        width: '100%', maxWidth: 560, marginInline: 'auto',
+        display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ width: 36, height: 4, borderRadius: 9999, background: 'rgba(var(--fg),0.15)', margin: '12px auto 0' }} />
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid rgba(var(--fg),0.08)' }}>
           <span style={{ fontSize: 18, marginRight: 8 }}>📍</span>

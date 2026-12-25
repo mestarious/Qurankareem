@@ -19,6 +19,7 @@ import {
   RECITERS, TAFSIRS, ayahUrl, surahUrl, fetchAyahTafsir, tafKey, getAudio, htmlToText,
 } from './quranShared';
 import { ReciterPicker, TafsirPicker } from './QuranPickers';
+import { useBarIcons } from '../utils/safeArea';
 
 type Lang = 'en' | 'ar';
 type Theme = 'indopak' | 'tajweed' | 'mushaf' | 'uthmanic' | 'scheherazade' | 'naskh' | 'lateef';
@@ -183,10 +184,13 @@ const SurahBlock = React.memo<{
 
 const Sheet: React.FC<{ title: string; onClose: () => void; pal: typeof PALETTE.light; children: React.ReactNode; full?: boolean }> =
   ({ title, onClose, pal, children, full }) => (
-    <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+    <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(0,0,0,.45)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+      paddingTop: full ? 0 : 'var(--sa-t)', paddingLeft: full ? 0 : 'var(--sa-l)', paddingRight: full ? 0 : 'var(--sa-r)' }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: pal.page, color: pal.ink, borderRadius: full ? 0 : '18px 18px 0 0',
-        height: full ? '100%' : undefined, maxHeight: full ? '100%' : '82%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', background: full ? 'rgb(var(--acc-d))' : 'transparent', color: full ? '#fff' : pal.ink,
+        height: full ? '100%' : undefined, maxHeight: full ? '100%' : '82%', display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        width: '100%', maxWidth: full ? undefined : 720, marginInline: 'auto',
+        paddingBottom: 'var(--sa-b)', paddingLeft: full ? 'var(--sa-l)' : 0, paddingRight: full ? 'var(--sa-r)' : 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', paddingTop: full ? 'calc(12px + var(--sa-t))' : 12, background: full ? 'rgb(var(--acc-d))' : 'transparent', color: full ? '#fff' : pal.ink,
           borderBottom: `1px solid ${pal.line}`, flexShrink: 0 }}>
           <span style={{ flex: 1, fontWeight: 900, fontSize: 16 }}>{title}</span>
           <button onClick={onClose} aria-label="close" style={{ background: 'none', border: 'none', color: 'inherit', fontSize: 20, cursor: 'pointer', padding: '2px 8px' }}>✕</button>
@@ -224,6 +228,7 @@ export const QuranReader: React.FC<{
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingJump = useRef<Pos | null>(start.a > 1 ? start : null);
   const pal = PALETTE[st.bg];
+  useBarIcons(st.bg === 'dark');
   const update = (patch: Partial<Settings>) => setSt((p) => { const nx = { ...p, ...patch }; save('quran:reader', nx); return nx; });
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 1600); };
 
@@ -702,7 +707,7 @@ export const QuranReader: React.FC<{
       <style>{css}</style>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: chrome ? '8px 10px' : '4px 10px', paddingTop: `calc(${chrome ? 8 : 4}px + env(safe-area-inset-top, 0px))`, background: pal.bar, color: pal.barInk, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: chrome ? '8px 10px' : '4px 10px', paddingTop: `calc(${chrome ? 8 : 4}px + var(--sa-t))`, paddingLeft: 'calc(10px + var(--sa-l))', paddingRight: 'calc(10px + var(--sa-r))', background: pal.bar, color: pal.barInk, flexShrink: 0 }}>
         <button onClick={() => { stopAudio(); onBack(); }} aria-label={A('رجوع', 'Back')}
           style={{ background: 'none', border: 'none', color: pal.barInk, fontSize: 30, lineHeight: 1, cursor: 'pointer', padding: '0 6px', fontWeight: 300 }}>‹</button>
         {chrome ? (
@@ -720,7 +725,9 @@ export const QuranReader: React.FC<{
 
       {/* Text */}
       <div ref={scrollRef} className="qr" onScroll={handleScroll} onClick={onTap} onContextMenu={onLong}
-        style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 120 }}>
+        style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 120,
+          // Readable line length on tablets / landscape; clear of a side notch or nav bar.
+          paddingLeft: 'max(var(--sa-l), calc((100% - 820px) / 2))', paddingRight: 'max(var(--sa-r), calc((100% - 820px) / 2))' }}>
         {!ready && <div style={{ textAlign: 'center', padding: 60 }}>
           <span style={{ display: 'inline-block', width: 26, height: 26, borderRadius: '50%', border: '3px solid rgba(var(--acc),.25)', borderTopColor: 'rgb(var(--acc))', animation: 'qrSpin .8s linear infinite' }} />
         </div>}
@@ -742,7 +749,7 @@ export const QuranReader: React.FC<{
       {/* Autoscroll speed strip */}
       {auto && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14,
-          padding: '8px 12px', paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13, fontWeight: 700 }}>
+          padding: '8px 12px', paddingBottom: 'calc(8px + var(--sa-b))', paddingLeft: 'calc(12px + var(--sa-l))', paddingRight: 'calc(12px + var(--sa-r))', background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13, fontWeight: 700 }}>
           <button onClick={() => setAutoSpeed((v) => clamp(v - 1, 1, 10))} style={{ ...pill(false), padding: '4px 14px' }}>−</button>
           <span>{A('تمرير تلقائي', 'Autoscroll')} · {N(autoSpeed)}</span>
           <button onClick={() => setAutoSpeed((v) => clamp(v + 1, 1, 10))} style={{ ...pill(false), padding: '4px 14px' }}>+</button>
@@ -752,7 +759,7 @@ export const QuranReader: React.FC<{
 
       {/* Player */}
       {audioOn && !auto && (
-        <div style={{ background: '#000', color: '#fff', padding: '8px 12px 10px', paddingBottom: chrome ? 10 : 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
+        <div style={{ background: '#000', color: '#fff', padding: '8px 12px 10px', paddingBottom: chrome ? 10 : 'calc(10px + var(--sa-b))', paddingLeft: 'calc(12px + var(--sa-l))', paddingRight: 'calc(12px + var(--sa-r))' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
             <button onClick={() => setPanel('audio')} aria-label="settings" style={{ background: 'none', border: 'none', color: '#fff', fontSize: 20, cursor: 'pointer' }}>⚙</button>
             <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
@@ -773,7 +780,7 @@ export const QuranReader: React.FC<{
 
       {/* Bottom toolbar */}
       {chrome && !auto && (
-        <div style={{ display: 'flex', padding: '6px 4px', paddingBottom: 'calc(6px + env(safe-area-inset-bottom, 0px))', background: st.bg === 'dark' ? 'rgba(18,48,31,.96)' : 'rgba(156,180,150,.94)' }}>
+        <div style={{ display: 'flex', padding: '6px 4px', paddingBottom: 'calc(6px + var(--sa-b))', paddingLeft: 'calc(4px + var(--sa-l))', paddingRight: 'calc(4px + var(--sa-r))', background: st.bg === 'dark' ? 'rgba(18,48,31,.96)' : 'rgba(156,180,150,.94)' }}>
           <Tool icon={audioOn && !paused ? '⏸' : '▶️'} label={A('تشغيل', 'Play')} onClick={togglePlay} active={audioOn} />
           <Tool icon="⭐" label={A('العلامات', 'Bookmarks')} onClick={() => setPanel('bookmarks')} />
           <Tool icon="⏬" label={A('تمرير', 'Autoscroll')} onClick={() => { setAuto(true); setChrome(false); }} />
@@ -793,8 +800,8 @@ export const QuranReader: React.FC<{
         <div onClick={() => setPanel(null)} style={{ position: 'absolute', inset: 0, zIndex: 40 }}>
           <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 0, bottom: 0, [lang === 'ar' ? 'left' : 'right']: 0, width: '56%', minWidth: 210,
             background: st.bg === 'dark' ? 'rgba(18,48,31,.97)' : 'rgba(170,186,160,.97)', overflowY: 'auto', boxShadow: '-4px 0 16px rgba(0,0,0,.2)',
-            padding: '12px 12px 20px', paddingTop: 'calc(40px + env(safe-area-inset-top, 0px))',
-            paddingBottom: 'calc(20px + env(safe-area-inset-bottom, 0px))' }}>
+            padding: '12px 12px 20px', paddingTop: 'calc(40px + var(--sa-t))', [lang === 'ar' ? 'paddingLeft' : 'paddingRight']: `calc(12px + var(--sa-${lang === 'ar' ? 'l' : 'r'}))`,
+            paddingBottom: 'calc(20px + var(--sa-b))' }}>
             <Row icon="✏️" label={A('تخصيص', 'Customize')} sub={A('الخطوط والألوان', 'Fonts & themes')} onClick={() => setPanel('customize')} />
             <Row icon="🎨" label={A('التجويد', 'Tajweed')} sub={A('دليل الألوان', 'Colour guide')} onClick={() => setPanel('legend')} />
             <Row icon="🔖" label={A('علامة القراءة', 'Reading Bookmark')} sub={readMark ? refLabel(readMark) : A('لم تُحفظ بعد', 'Not set yet')}

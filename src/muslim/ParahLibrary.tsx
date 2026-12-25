@@ -8,6 +8,7 @@ import { CapacitorHttp } from '@capacitor/core';
 import { Icon } from '../components/Icons';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { safePad, useBarIcons } from '../utils/safeArea';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
@@ -123,6 +124,7 @@ async function fetchBlob(url: string): Promise<Blob> {
 // Android WebView cannot render PDFs in iframes; we use PDF.js to render
 // each page to a canvas and display as JPEG images — works fully offline.
 const PdfViewer: React.FC<{ parah: ParahInfo; onClose: () => void }> = ({ parah, onClose }) => {
+  useBarIcons(true); // dark PDF viewer
   const ar = uiLang() === 'ar';
   const N = numHelper(ar ? 'ar' : 'en');
   const [pages, setPages]         = useState<string[]>([]);
@@ -182,7 +184,7 @@ const PdfViewer: React.FC<{ parah: ParahInfo; onClose: () => void }> = ({ parah,
   }, [parah.num]);
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#111', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#111', display: 'flex', flexDirection: 'column', padding: safePad(0) }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',

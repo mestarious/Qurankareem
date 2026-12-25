@@ -21,6 +21,7 @@ import {
   mushafGet, downloadMushaf, mushafDelete,
 } from './mushafStore';
 import { MUSHAF_TOC, SURAH_NAMES, JUZ_NAMES } from './mushafIndex';
+import { safePad, useBarIcons } from '../utils/safeArea';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
@@ -130,6 +131,7 @@ function repairRuledPanel(ctx: CanvasRenderingContext2D, w: number, h: number, l
 }
 
 export const MushafFlip: React.FC<{ lang: 'en' | 'ar'; onBack: () => void; edition?: MushafEdition }> = ({ lang, onBack, edition = MUSHAF_EDITIONS.lines15 }) => {
+  useBarIcons(true); // dark reading screen
   const A = (ar: string, en: string) => (lang === 'ar' ? ar : en);
   const LAST_PAGE = edition.lastPageKey;
 
@@ -404,7 +406,7 @@ export const MushafFlip: React.FC<{ lang: 'en' | 'ar'; onBack: () => void; editi
   return createPortal((
     <div style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#0e0e0e',
       display: 'flex', flexDirection: 'column', minHeight: 0,
-      paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      padding: safePad(0) }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
@@ -490,10 +492,10 @@ export const MushafFlip: React.FC<{ lang: 'en' | 'ar'; onBack: () => void; editi
         return (
         <div onClick={(e) => { if (e.target === e.currentTarget) setContentsOpen(false); }}
           style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(0,0,0,.6)',
-            display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 16 }}>
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: safePad(16) }}>
           <div style={{ background: '#121212', borderRadius: 20, maxHeight: '80vh',
-            display: 'flex', flexDirection: 'column', overflow: 'hidden',
-            paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            width: '100%', maxWidth: 560, marginInline: 'auto',
+            display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div style={{ width: 40, height: 4, borderRadius: 9999, background: 'rgba(255,255,255,.18)', margin: '12px auto 10px' }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px 12px' }}>
               <span style={{ fontSize: 20 }}>📑</span>
@@ -722,7 +724,7 @@ export const MushafFlip: React.FC<{ lang: 'en' | 'ar'; onBack: () => void; editi
           you pan around a zoomed page. Turning keeps the current zoom level. */}
       {phase === 'ready' && zoom && (() => {
         const btn = (side: 'left' | 'right', disabled: boolean): React.CSSProperties => ({
-          position: 'fixed', [side]: 14, bottom: 'calc(env(safe-area-inset-bottom) + 18px)',
+          position: 'fixed', [side]: `calc(14px + var(--sa-${side === 'left' ? 'l' : 'r'}))`, bottom: 'calc(var(--sa-b) + 18px)',
           zIndex: 9100, width: 48, height: 48, borderRadius: 24, background: 'rgba(0,0,0,.6)',
           border: '1px solid rgba(255,255,255,.22)', backdropFilter: 'blur(6px)', color: '#fff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
