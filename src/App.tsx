@@ -13,6 +13,7 @@ import { PrayerCheckIn } from './muslim/PrayerCheckIn';
 import { setPrayerStatus } from './muslim/prayerLog';
 import { syncPrayerReminders, syncAzanAlarms } from './muslim/reminders';
 import { PrayerSettings } from './components/PrayerSettings';
+import { ReviewPrompt } from './components/ReviewPrompt';
 import { usePrayerTracking } from './hooks/usePrayerTracking';
 import { useQuranLog } from './hooks/useQuranLog';
 import { useBackHandler } from './hooks/useBackHandler';
@@ -361,6 +362,9 @@ export default function App() {
             onClose={() => setShowAdhanSheet(false)}
           />
         )}
+
+        {/* Google Play reviews only; iOS has its own rules */}
+        {Capacitor.getPlatform() !== 'ios' && <ReviewPrompt lang={lang} blocked={page !== null || showAdhanSheet} />}
       </div>
     </div>
   );

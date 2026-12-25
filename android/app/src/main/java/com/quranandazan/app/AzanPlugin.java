@@ -646,6 +646,11 @@ public class AzanPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("manufacturer", Build.MANUFACTURER.toLowerCase());
         r.put("model",        Build.MODEL);
+        r.put("androidVersion", Build.VERSION.RELEASE);
+        try {
+            r.put("appVersion", getContext().getPackageManager()
+                .getPackageInfo(getContext().getPackageName(), 0).versionName);
+        } catch (Exception ignored) { /* our own package is always there */ }
         call.resolve(r);
     }
 

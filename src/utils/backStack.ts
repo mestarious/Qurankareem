@@ -27,6 +27,9 @@ export function pushBackHandler(h: BackHandler): () => void {
   };
 }
 
+/** True while some screen, sheet or reader is open that BACK would step out of. */
+export const hasBackHandlers = () => handlers.length > 0;
+
 /** Run handlers most-recent-first; stop at the first that consumes the press. */
 export function runBackHandlers(): boolean {
   for (let i = handlers.length - 1; i >= 0; i--) {
