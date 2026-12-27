@@ -135,23 +135,6 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
           boxShadow: aligned ? `0 0 30px rgba(var(--gold),0.15)` : 'none',
         }} />
 
-        {/* Tick marks × 12 */}
-        {Array.from({ length: 12 }, (_, i) => {
-          const major = i % 3 === 0;
-          return (
-            <div key={i} style={{
-              position: 'absolute', left: '50%',
-              top: major ? 10 : 14,
-              transformOrigin: `0 ${R - (major ? 10 : 14)}px`,
-              transform: `translateX(-50%) rotate(${i * 30}deg)`,
-              width: major ? 2 : 1,
-              height: major ? 12 : 8,
-              background: major ? 'rgba(var(--fg),.45)' : 'rgba(var(--fg),.18)',
-              borderRadius: 1,
-            }} />
-          );
-        })}
-
         {/* ── Rotating compass face ──
              The whole layer counter-rotates by the phone heading so N always
              points at true North, E at East, etc. Each glyph then rotates back
@@ -161,6 +144,22 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
           transform: `rotate(${heading != null ? -heading : 0}deg)`,
           transition: heading != null ? 'transform .15s linear' : 'none',
         }}>
+          {/* Tick marks × 12 */}
+          {Array.from({ length: 12 }, (_, i) => {
+            const major = i % 3 === 0;
+            return (
+              <div key={i} style={{
+                position: 'absolute', left: '50%',
+                top: major ? 10 : 14,
+                transformOrigin: `0 ${R - (major ? 10 : 14)}px`,
+                transform: `translateX(-50%) rotate(${i * 30}deg)`,
+                width: major ? 2 : 1,
+                height: major ? 12 : 8,
+                background: major ? 'rgba(var(--fg),.45)' : 'rgba(var(--fg),.18)',
+                borderRadius: 1,
+              }} />
+            );
+          })}
           {[
             { label: 'N', col: GREEN, top: 24, left: R - 5 },
             { label: 'E', col: 'rgba(var(--fg),.6)', top: R - 8, left: SIZE - 36 },

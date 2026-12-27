@@ -470,7 +470,7 @@ html, body, #root {
    portals and sheets outside the shell follow it too.
    fg text · acc brand (fills + accents) · acc-d darker end of gradients ·
    acc2 positive/active · gold highlight · bad errors                         */
-:root, :root[data-theme="cream"] {
+:root[data-theme="cream"] {
   color-scheme: light;
   --bg: 247,241,228; --bg2: 239,228,208; --card: 255,252,245; --panel: 255,252,245;
   --fg: 27,42,32; --acc: 11,107,58; --acc-d: 8,80,43; --acc2: 11,107,58; --gold: 138,99,24; --bad: 185,28,28;
@@ -485,7 +485,7 @@ html, body, #root {
   --bg: 248,242,233; --bg2: 234,223,207; --card: 255,252,247; --panel: 255,252,247;
   --fg: 42,30,28; --acc: 140,47,57; --acc-d: 106,32,41; --acc2: 140,47,57; --gold: 140,47,57; --bad: 185,28,28;
 }
-:root[data-theme="night"] {
+:root, :root[data-theme="night"] {
   color-scheme: dark;
   --bg: 18,22,20; --bg2: 11,14,12; --card: 29,35,32; --panel: 29,35,32;
   --fg: 243,240,232; --acc: 24,140,84; --acc-d: 14,92,54; --acc2: 95,211,155; --gold: 230,193,105; --bad: 248,113,113;

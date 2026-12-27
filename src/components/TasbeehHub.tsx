@@ -5,7 +5,7 @@ import { DUAS, CATS } from '../muslim/Duas';
 import { MORNING, EVENING } from '../muslim/Adhkar';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { MINT, GOLD } from './PrayerHome';
-import { folderStyle, CornerBubble } from './folderCard';
+import { folderStyle, CornerBubble, FolderIcon } from './folderCard';
 
 interface Props {
   state: AppState;
@@ -14,7 +14,7 @@ interface Props {
 
 /** One dhikr ready to count in the tasbih. */
 interface ZikrItem { id: string; ar: string; title: string; arTitle: string; translation: string; target: number }
-interface Folder { key: string; en: string; ar: string; emoji: string; items: ZikrItem[] }
+interface Folder { key: string; en: string; ar: string; icon: string; items: ZikrItem[] }
 
 const norm = (s: string) => s.replace(/[ً-ْٰ\s،,.]/g, '');
 
@@ -94,7 +94,7 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
     );
     return (
       <div style={{ paddingBottom: 110 }}>
-        {header(`${folder.emoji} ${A(folder.ar, folder.en)}`,
+        {header(A(folder.ar, folder.en),
           <button onClick={() => setShowList(s => !s)} aria-label={A('كل الأذكار', 'All azkar in this folder')}
             style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(var(--fg),0.08)', border: '1px solid rgba(var(--fg),0.12)',
               color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
@@ -171,7 +171,7 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
       <button onClick={() => setFree(true)}
         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, marginBottom: 14, cursor: 'pointer', color: 'rgb(var(--fg))', textAlign: 'start',
           background: 'linear-gradient(135deg, rgba(var(--acc2),0.28), rgba(var(--acc2),0.08))', border: '1px solid rgba(var(--acc2),0.4)' }}>
-        <span style={{ fontSize: 34 }}>📿</span>
+        <FolderIcon name="beads" />
         <span style={{ flex: 1 }}>
           <span style={{ display: 'block', fontWeight: 900, fontSize: 17 }}>{A('تسبيح حر', 'Free Tasbih')}</span>
           <span style={{ display: 'block', fontSize: 12.5, color: 'rgba(var(--fg),0.65)' }}>{A('سبحان الله · الحمد لله · الله أكبر …', 'SubhanAllah · Alhamdulillah · Allahu Akbar …')}</span>
@@ -186,7 +186,7 @@ export const TasbeehHub: React.FC<Props> = ({ state, onChangeState }) => {
               borderRadius: 20, cursor: 'pointer', color: 'rgb(var(--fg))', textAlign: 'start',
               ...folderStyle }}>
             <CornerBubble />
-            <span style={{ fontSize: 30 }}>📁<span style={{ fontSize: 20, marginInlineStart: -10 }}>{f.emoji}</span></span>
+            <FolderIcon name={f.icon} />
             <span style={{ fontWeight: 900, fontSize: 15, lineHeight: 1.2 }}>{A(f.ar, f.en)}</span>
             <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(var(--fg),0.7)' }}>{A(`${f.items.length} ذكر`, `${f.items.length} azkar`)}</span>
           </button>

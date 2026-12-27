@@ -240,18 +240,17 @@ public class AzanPlugin extends Plugin {
             @Override public void onStatusChanged(String p, int s, Bundle b) {}
         };
         handler.post(() -> {
-            try {
-                boolean any = false;
-                if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, listener, Looper.getMainLooper()); any = true;
-                }
-                if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, listener, Looper.getMainLooper()); any = true;
-                }
-                if (!any && !done[0]) { done[0] = true; call.reject("location-services-off"); }
-            } catch (SecurityException e) {
-                if (!done[0]) { done[0] = true; call.reject("security2: " + e.getMessage()); }
+            boolean any = false;
+            // One provider at a time: with only approximate location allowed, GPS
+            // throws and must not stop the network provider from being tried.
+            for (String prov : new String[] { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER }) {
+                try {
+                    if (!lm.isProviderEnabled(prov)) continue;
+                    lm.requestLocationUpdates(prov, 0, 0, listener, Looper.getMainLooper());
+                    any = true;
+                } catch (SecurityException | IllegalArgumentException ignored) {}
             }
+            if (!any && !done[0]) { done[0] = true; call.reject("location-services-off"); }
         });
         handler.postDelayed(() -> {
             if (done[0]) return; done[0] = true;

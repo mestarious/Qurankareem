@@ -121,6 +121,12 @@ What changed, in short bullets.
 - Test a release build, not just debug. Obfuscation, the different signing key
   and resource shrinking only apply there.
 
+- **Check every Capacitor plugin is really in the app.** `android/settings.gradle`
+  must `apply from: 'capacitor.settings.gradle'` and `android/app/build.gradle` must
+  `apply from: 'capacitor.build.gradle'`. Without them the build still succeeds, but
+  the plugins are missing: location never worked in Quran & Azan up to 1.0.2, whatever
+  permission the user gave.
+
 ## 7. Uploading
 
 - **"You uploaded a file that is not a well-formed zip archive"** usually means a

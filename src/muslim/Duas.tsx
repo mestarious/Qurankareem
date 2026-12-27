@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useBackHandler } from '../hooks/useBackHandler';
 import type { AppState } from '../types';
 import { Icon } from '../components/Icons';
-import { folderStyle, CornerBubble } from '../components/folderCard';
+import { folderStyle, CornerBubble, FolderIcon } from '../components/folderCard';
 import { Dhikr } from './Dhikr';
 
 interface Props {
@@ -446,25 +446,25 @@ export const DUAS: Dua[] = [
 
 ];
 
-/** Folder order, colour and emoji for each category (Muslim-tab look, 3 per row). */
-export const CATS: { key: string; en: string; ar: string; emoji: string }[] = [
-  { key: 'Morning',     en: 'Morning',        ar: 'الصباح',            emoji: '🌅' },
-  { key: 'Evening',     en: 'Evening',        ar: 'المساء',            emoji: '🌇' },
-  { key: 'After Salah', en: 'After Salah',    ar: 'بعد الصلاة',        emoji: '🕌' },
-  { key: 'Dhikr',       en: 'Tasbih & Istighfar', ar: 'التسبيح والاستغفار', emoji: '📿' },
-  { key: 'Sleep',       en: 'Sleep',          ar: 'النوم',             emoji: '🌙' },
-  { key: 'Wudu',        en: 'Wudu',           ar: 'الوضوء',            emoji: '💧' },
-  { key: 'Home',        en: 'Home',           ar: 'البيت',             emoji: '🏠' },
-  { key: 'Mosque',      en: 'Mosque',         ar: 'المسجد',            emoji: '🕋' },
-  { key: 'Meals',       en: 'Food',           ar: 'الطعام',            emoji: '🍽️' },
-  { key: 'Travel',      en: 'Travel',         ar: 'السفر',             emoji: '✈️' },
-  { key: 'Clothes',     en: 'Clothes',        ar: 'اللباس',            emoji: '👕' },
-  { key: 'Restroom',    en: 'Restroom',       ar: 'الخلاء',            emoji: '🚪' },
-  { key: 'Rain',        en: 'Rain & wind',    ar: 'المطر والريح',      emoji: '🌧️' },
-  { key: 'Hardship',    en: 'Distress & worry', ar: 'الكرب والهم',     emoji: '🤲' },
-  { key: 'Sickness',    en: 'Sickness',       ar: 'المرض',             emoji: '🩺' },
-  { key: 'Quranic',     en: 'From the Quran', ar: 'أدعية قرآنية',      emoji: '📖' },
-  { key: 'General',     en: 'General',        ar: 'عام',               emoji: '✨' },
+/** Folder order and icon for each category (Muslim-tab look, 3 per row). */
+export const CATS: { key: string; en: string; ar: string; icon: string }[] = [
+  { key: 'Morning',     en: 'Morning',        ar: 'الصباح',            icon: 'sunrise' },
+  { key: 'Evening',     en: 'Evening',        ar: 'المساء',            icon: 'sunset' },
+  { key: 'After Salah', en: 'After Salah',    ar: 'بعد الصلاة',        icon: 'prayer-mat' },
+  { key: 'Dhikr',       en: 'Tasbih & Istighfar', ar: 'التسبيح والاستغفار', icon: 'beads' },
+  { key: 'Sleep',       en: 'Sleep',          ar: 'النوم',             icon: 'moon' },
+  { key: 'Wudu',        en: 'Wudu',           ar: 'الوضوء',            icon: 'drop' },
+  { key: 'Home',        en: 'Home',           ar: 'البيت',             icon: 'home' },
+  { key: 'Mosque',      en: 'Mosque',         ar: 'المسجد',            icon: 'mosque' },
+  { key: 'Meals',       en: 'Food',           ar: 'الطعام',            icon: 'utensils' },
+  { key: 'Travel',      en: 'Travel',         ar: 'السفر',             icon: 'plane' },
+  { key: 'Clothes',     en: 'Clothes',        ar: 'اللباس',            icon: 'shirt' },
+  { key: 'Restroom',    en: 'Restroom',       ar: 'الخلاء',            icon: 'door' },
+  { key: 'Rain',        en: 'Rain & wind',    ar: 'المطر والريح',      icon: 'rain' },
+  { key: 'Hardship',    en: 'Distress & worry', ar: 'الكرب والهم',     icon: 'hands' },
+  { key: 'Sickness',    en: 'Sickness',       ar: 'المرض',             icon: 'heart-pulse' },
+  { key: 'Quranic',     en: 'From the Quran', ar: 'أدعية قرآنية',      icon: 'open-book' },
+  { key: 'General',     en: 'General',        ar: 'عام',               icon: 'crescent' },
 ];
 const FAV = '__fav';
 const GREEN = 'rgb(var(--acc))';
@@ -495,7 +495,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
   const list = cat === FAV ? DUAS.filter(d => favs.includes(d.id)) : DUAS.filter(d => d.category === cat);
   const openDua = DUAS.find(d => d.id === open);
 
-  const Header: React.FC<{ title: string; emoji: string; onBack?: () => void }> = ({ title, emoji, onBack }) => (
+  const Header: React.FC<{ title: string; icon: string; onBack?: () => void }> = ({ title, icon, onBack }) => (
     <div style={{ display: 'flex', alignItems: 'center', padding: '10px 0 12px', position: 'relative' }}>
       {onBack && (
         <button onClick={onBack} aria-label={A('رجوع', 'Back')}
@@ -504,7 +504,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
         </button>
       )}
       <div style={{ position: 'absolute', left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, pointerEvents: 'none' }}>
-        <span style={{ fontSize: 18 }}>{emoji}</span>
+        <Icon name={icon} sz={19} col="rgb(var(--acc2))" />
         <span style={{ color: 'rgb(var(--fg))', fontWeight: 900, fontSize: 16 }}>{title}</span>
       </div>
     </div>
@@ -542,7 +542,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
         <div style={{ flex: 1, overflowY: 'auto', padding: '18px 16px 40px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
             <span style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
-              {c ? `${c.emoji} ${A(c.ar, c.en)}` : (ar ? openDua.arCategory : openDua.category)}
+              {c ? A(c.ar, c.en) : (ar ? openDua.arCategory : openDua.category)}
             </span>
             {openDua.repeat && (
               <span style={{ fontSize: 12, fontWeight: 900, padding: '3px 9px', borderRadius: 10, background: 'rgba(var(--gold),.15)', color: 'rgb(var(--gold))' }}>
@@ -585,7 +585,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
     const title = cat === FAV ? A('المفضلة', 'Favourites') : c ? A(c.ar, c.en) : cat;
     return (
       <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
-        <Header title={title} emoji={cat === FAV ? '⭐' : c?.emoji || '🤲'} onBack={() => setCat(null)} />
+        <Header title={title} icon={cat === FAV ? 'star' : c?.icon || 'hands'} onBack={() => setCat(null)} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {list.map(dua => (
             <button key={dua.id} onClick={() => setOpen(dua.id)}
@@ -620,12 +620,12 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
 
   // ── Folders, 3 per row ──────────────────────────────────────────────────
   const tiles = [
-    ...(favs.length ? [{ key: FAV, en: 'Favourites', ar: 'المفضلة', emoji: '⭐' }] : []),
+    ...(favs.length ? [{ key: FAV, en: 'Favourites', ar: 'المفضلة', icon: 'star' }] : []),
     ...CATS.filter(c => DUAS.some(d => d.category === c.key)),
   ];
   return (
     <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
-      <Header title={A('الأذكار', 'Azkar')} emoji="🤲" onBack={onGoBack} />
+      <Header title={A('الأذكار', 'Azkar')} icon="hands" onBack={onGoBack} />
       <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, textAlign: 'center', marginBottom: 12 }}>
         {A(`${toAr(DUAS.length)} ذكرًا ودعاءً من القرآن والسنة`, `${DUAS.length} azkar & duas from the Quran and Sunnah`)}
       </div>
@@ -638,7 +638,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
                 padding: '12px 6px 10px', minHeight: 96, cursor: 'pointer', textAlign: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <CornerBubble />
-              <span style={{ position: 'relative', fontSize: 26, lineHeight: 1 }}>{t.emoji}</span>
+              <FolderIcon name={t.icon} size={42} />
               <span style={{ position: 'relative', fontSize: 12, fontWeight: 900, color: 'rgb(var(--fg))', lineHeight: 1.2 }}>
                 {A(t.ar, t.en)}
               </span>

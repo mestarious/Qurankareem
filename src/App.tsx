@@ -83,7 +83,7 @@ export default function App() {
   }, []);
 
   // Layout effect, so the first paint is already in the chosen theme.
-  const theme = state.theme || 'cream';
+  const theme = state.theme || 'night';
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES.find(t => t.id === theme)!.bg);
@@ -341,7 +341,7 @@ export default function App() {
         {/* ── Floating footer navigation ─────────────────────────────── */}
         {!page && (
           <nav className="absolute z-[50] left-3 right-3 flex items-center gap-1 px-2 py-2 rounded-full backdrop-blur-md select-none"
-            style={{ bottom: '10px', background: 'rgba(var(--card),0.95)',
+            style={{ bottom: 'calc(10px + var(--sa-b))', background: 'rgba(var(--card),0.95)',
               border: '1px solid rgba(var(--acc),0.2)', boxShadow: '0 8px 24px rgba(0,0,0,0.18)' }}>
             {tabs.map(item => {
               const active = state.tab === item.id;
