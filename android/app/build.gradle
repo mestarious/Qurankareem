@@ -8,8 +8,8 @@ android {
         applicationId "com.quranandazan.app"
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName "1.0"
+        versionCode 5
+        versionName "1.0.2"
     }
 
     // Release signing details come only from the environment (CI repo secrets)
