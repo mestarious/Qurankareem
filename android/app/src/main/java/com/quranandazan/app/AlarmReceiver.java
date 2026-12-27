@@ -27,7 +27,7 @@ import androidx.core.app.NotificationCompat;
 public class AlarmReceiver extends BroadcastReceiver {
 
     private static final String RETENTION_CHANNEL_ID   = "commit_retention";
-    private static final String RETENTION_CHANNEL_NAME = "Daily Motivation";
+    private static final String RETENTION_CHANNEL_NAME = "Evening Reflection";
     static final int EVENING_ID = 90005;
     /** A daily notification is shown only if it fires within this long of its set time. */
     private static final int ON_TIME_MINS = 60;
@@ -48,6 +48,16 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (am != null && pi != null) { am.cancel(pi); pi.cancel(); }
     }
 
+    static void armNotification(android.app.AlarmManager am, long at, PendingIntent intent) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, intent);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, intent);
+        } else {
+            am.setExact(android.app.AlarmManager.RTC_WAKEUP, at, intent);
+        }
+    }
+
     /** True if "now" is within ON_TIME_MINS after the given wall-clock time today. */
     static boolean onTime(int hour, int minute) {
         java.util.Calendar c = java.util.Calendar.getInstance();
@@ -56,8 +66,114 @@ public class AlarmReceiver extends BroadcastReceiver {
         return late >= -1 && late <= ON_TIME_MINS;
     }
 
+    // ── Adhan history ────────────────────────────────────────────────────────
+    // What happened to each recent adhan, shown in Settings.
+    static boolean isAdhan(int id) { return id >= 5100000 && id < 5109999; }
+
+    static synchronized void logAdhan(Context ctx, int id, String task, String status) {
+        logAdhan(ctx, id, task, status, System.currentTimeMillis());
+    }
+
+    static synchronized void logAdhan(Context ctx, int id, String task, String status, long at) {
+        if (!isAdhan(id)) return;
+        try {
+            SharedPreferences p = ctx.getSharedPreferences("AdhanLog", Context.MODE_PRIVATE);
+            org.json.JSONArray old = new org.json.JSONArray(p.getString("log", "[]"));
+            org.json.JSONArray next = new org.json.JSONArray();
+            next.put(new org.json.JSONObject().put("task", task).put("at", at).put("status", status));
+            for (int i = 0; i < old.length() && i < 19; i++) next.put(old.get(i));
+            p.edit().putString("log", next.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** Records and shows an adhan or alarm that could not ring, so it is never lost silently. */
+    static void adhanNotPlayed(Context ctx, int id, String task, String status) {
+        logAdhan(ctx, id, task, status);
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            boolean ar = UiText.isAr(ctx);
+            boolean adhan = id >= 5100000 && id < 5110000;
+            String channel = adhan ? "qa_adhan_missed" : "qa_alarm_missed";
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(new NotificationChannel(channel, adhan
+                    ? (ar ? "أذان لم يُشغَّل" : "Adhan not played")
+                    : (ar ? "منبّه لم يرن" : "Alarm could not ring"), NotificationManager.IMPORTANCE_HIGH));
+            }
+            // A wake alarm opens its own ring screen, which plays the sound itself.
+            Intent open = new Intent(ctx, adhan ? MainActivity.class : AlarmRingActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra("alarmId", id).putExtra("alarmTask", task)
+                .putExtra("alarmSound", ctx.getSharedPreferences("AlarmData", Context.MODE_PRIVATE)
+                    .getString("alarm_sound_" + id, "awakening"));
+            PendingIntent pi = PendingIntent.getActivity(ctx, id, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String text = adhan
+                ? (ar ? "منع الهاتف تشغيل هذا الأذان في وقته. افتح إعدادات التطبيق لإصلاح ذلك."
+                      : "Your phone held this adhan back. Open Settings in the app to fix it.")
+                : (ar ? "منع الهاتف رنين هذا المنبّه. اضغط لفتحه." : "Your phone blocked this alarm. Tap to open it.");
+            NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, channel)
+                .setSmallIcon(R.drawable.ic_stat_icon)
+                .setColor(0xFF059B52)
+                .setContentTitle((adhan ? "🕌 " : "⏰ ") + task)
+                .setContentText(text)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+            if (!adhan) b.setCategory(NotificationCompat.CATEGORY_ALARM).setFullScreenIntent(pi, true);
+            nm.notify(id > 0 ? id : 8001, b.build());
+        } catch (RuntimeException ignored) {}
+    }
+
+    /** Arms a ringing alarm: never deferred by Doze when exact alarms are allowed. */
+    static void armRing(Context ctx, android.app.AlarmManager am, int id, long at, PendingIntent pi) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+            armNotification(am, at, pi);
+            return;
+        }
+        PendingIntent show = PendingIntent.getActivity(ctx, id + 10000,
+            new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.setAlarmClock(new android.app.AlarmManager.AlarmClockInfo(at, show), pi);
+    }
+
+    private static final String RECOVER = "com.quranandazan.app.RECOVER_ALARMS";
+
+    // One independent daily wake-up.
+    // Re-register future alarms and advance missed repeats after a process kill.
+    static synchronized void ensureRecovery(Context ctx) {
+        try {
+            Intent intent = new Intent(ctx, AlarmReceiver.class).setAction(RECOVER);
+            if (PendingIntent.getBroadcast(ctx, 0, intent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE) != null) return;
+            android.app.AlarmManager am = ctx.getSystemService(android.app.AlarmManager.class);
+            if (am == null) return;
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, 0, intent,
+                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, nextTimeOfDay("00:10"), pi);
+        } catch (RuntimeException e) {
+            android.util.Log.w("AlarmReceiver", "Could not schedule daily recovery", e);
+        }
+    }
+
+    static long nextDate(String csv, long after) {
+        if (csv.isEmpty()) return 0L;
+        for (String value : csv.split(",")) {
+            try {
+                long date = Long.parseLong(value);
+                if (date > after) return date;
+            } catch (NumberFormatException ignored) {}
+        }
+        return 0L;
+    }
+
     @Override
     public void onReceive(Context ctx, Intent intent) {
+        if (RECOVER.equals(intent.getAction())) {
+            Context app = ctx.getApplicationContext();
+            BackgroundWork.run(this, "AlarmReceiver", () -> BootReceiver.restoreAlarms(app, true));
+            return;
+        }
         int    alarmId = intent.getIntExtra("alarmId", 8001);
         String task    = intent.getStringExtra("task");
         String sound   = intent.getStringExtra("sound");
@@ -67,8 +183,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         // Real commitment alarms always use IDs >= 100000 (100000 + id % 900000).
         // Any ID below 100000 must NOT ring — route it to the silent notification path.
         SharedPreferences prefs = ctx.getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
-        if (prefs.getStringSet("alarm_completed_once", java.util.Collections.emptySet())
-                .contains(String.valueOf(alarmId))) return;
+        if (wasCompletedOnce(prefs, alarmId)) return;
         if (alarmId < 100000 && !prefs.contains("alarm_mission_" + alarmId)) {
             // Only the 8:00 PM reflection is a live daily slot. Every other id in
             // this range is a retired slot from an older build: drop it for good
@@ -77,6 +192,9 @@ public class AlarmReceiver extends BroadcastReceiver {
             else forget(ctx, alarmId);
             return;
         }
+
+        // An adhan moves the countdown on, and restarts it if the phone killed it.
+        if (isAdhan(alarmId)) PrayerNotifService.refresh(ctx);
 
         // ── Regular alarm path ──────────────────────────────────────────────
         if ((task  == null || task.isEmpty()))
@@ -88,25 +206,31 @@ public class AlarmReceiver extends BroadcastReceiver {
             prefs.edit().putInt("alarm_snz_count_" + alarmId, 0).apply();
         }
 
+        // An adhan delivered long after its prayer time (Doze, clock change) would
+        // call to a prayer that already started: skip the sound, still re-arm below.
+        boolean staleAdhan = !intent.getBooleanExtra("snoozed", false)
+            && isStaleAdhan(alarmId, prefs.getLong("alarm_time_" + alarmId, 0L), System.currentTimeMillis());
+
         // Start the ring service (foreground) — keeps the process alive, plays the
         // chosen sound, and posts a full-screen-intent notification as a fallback.
-        Intent svc = new Intent(ctx, AlarmRingService.class);
-        svc.putExtra("alarmId", alarmId);
-        svc.putExtra("task",    task  != null ? task  : "Alarm");
-        svc.putExtra("sound",   sound != null ? sound : "awakening");
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ctx.startForegroundService(svc);
-            } else {
-                ctx.startService(svc);
+        if (!staleAdhan) {
+            Intent svc = new Intent(ctx, AlarmRingService.class);
+            svc.putExtra("alarmId", alarmId);
+            svc.putExtra("task",    task  != null ? task  : "Alarm");
+            svc.putExtra("sound",   sound != null ? sound : "awakening");
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    ctx.startForegroundService(svc);
+                } else {
+                    ctx.startService(svc);
+                }
+            } catch (Exception e) {
+                android.util.Log.w("AlarmReceiver", "Ring service start denied", e);
+                adhanNotPlayed(ctx, alarmId, task, "blocked");
             }
-        } catch (Exception ignored) {}
-
-        // The mission UI is now owned by AlarmRingService, which raises it as a
-        // TYPE_APPLICATION_OVERLAY window (reliable) and falls back to launching
-        // AlarmRingActivity only when the overlay permission is missing. We must NOT
-        // launch the activity directly here too, or it would race / double the
-        // overlay.
+        } else {
+            adhanNotPlayed(ctx, alarmId, task, "late");
+        }
 
         if (intent.getBooleanExtra("snoozed", false)) {
             prefs.edit().remove("alarm_snooze_time_" + alarmId).apply();
@@ -118,7 +242,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         // if it was dismissed from the native lock-screen UI (app closed).
         String daysCsv = prefs.getString("alarm_days_" + alarmId, "");
         String timeStr = prefs.getString("alarm_timestr_" + alarmId, "");
-        long nextTime = 0L;
+        long after = Math.max(System.currentTimeMillis(), prefs.getLong("alarm_time_" + alarmId, 0L));
+        long nextTime = nextDate(prefs.getString("alarm_dates_" + alarmId, ""), after);
         if (!daysCsv.isEmpty() && !timeStr.isEmpty()) {
             nextTime = computeNextOccurrence(timeStr, daysCsv);
         } else {
@@ -138,19 +263,10 @@ public class AlarmReceiver extends BroadcastReceiver {
                 (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am != null) {
                 try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am.canScheduleExactAlarms()) {
-                        Intent showIntent = new Intent(ctx, MainActivity.class);
-                        showIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        android.app.PendingIntent showPi = android.app.PendingIntent.getActivity(
-                            ctx, alarmId + 10000, showIntent,
-                            android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
-                        am.setAlarmClock(new android.app.AlarmManager.AlarmClockInfo(nextTime, showPi), pi);
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, nextTime, pi);
-                    } else {
-                        am.setExact(android.app.AlarmManager.RTC_WAKEUP, nextTime, pi);
-                    }
-                } catch (Exception ignored) {}
+                    armRing(ctx, am, alarmId, nextTime, pi);
+                } catch (Exception e) {
+                    android.util.Log.w("AlarmReceiver", "Could not re-arm " + alarmId, e);
+                }
             }
         }
     }
@@ -168,7 +284,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         try {
             PendingIntent pi = PendingIntent.getBroadcast(ctx, id, snoozeIntent(ctx, id),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+            armRing(ctx, am, id, at, pi);
             ctx.getSharedPreferences("AlarmData", Context.MODE_PRIVATE).edit()
                 .putLong("alarm_snooze_time_" + id, at).apply();
             return true;
@@ -235,9 +351,9 @@ public class AlarmReceiver extends BroadcastReceiver {
         // Read from prefs if extras are missing (process was killed)
         SharedPreferences prefs = ctx.getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
         if (title == null || title.isEmpty())
-            title = prefs.getString("alarm_task_"  + alarmId, "Time to commit. 💪");
+            title = prefs.getString("alarm_task_"  + alarmId, "Evening reflection");
         if (body  == null || body.isEmpty())
-            body  = prefs.getString("alarm_sound_" + alarmId, "Open Commit and check in.");
+            body  = prefs.getString("alarm_sound_" + alarmId, "Take a moment to reflect on your day.");
 
         // Ensure notification channel exists (Android 8+)
         NotificationManager nm =
@@ -250,7 +366,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 RETENTION_CHANNEL_NAME,
                 NotificationManager.IMPORTANCE_HIGH
             );
-            ch.setDescription("Daily motivation and streak reminders from Commit.");
+            ch.setDescription("A short daily reflection in the evening. Muting this does not affect the adhan.");
             ch.enableVibration(true);
             nm.createNotificationChannel(ch);
         }
@@ -328,11 +444,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
         // setExactAndAllowWhileIdle, not setAlarmClock: no ⏰ icon in the status bar.
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, nextMs, pi);
-            } else {
-                am.setExact(android.app.AlarmManager.RTC_WAKEUP, nextMs, pi);
-            }
+            armNotification(am, nextMs, pi);
         } catch (Exception ignored) {}
     }
 
@@ -348,8 +460,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             c.set(java.util.Calendar.MINUTE, mm);
             c.set(java.util.Calendar.SECOND, 0);
             c.set(java.util.Calendar.MILLISECOND, 0);
-            // If the time has already passed today (with 60s buffer), schedule for tomorrow.
-            if (c.getTimeInMillis() <= System.currentTimeMillis() + 60_000L) {
+            if (c.getTimeInMillis() <= System.currentTimeMillis()) {
                 c.add(java.util.Calendar.DAY_OF_YEAR, 1);
             }
             return c.getTimeInMillis();
@@ -357,13 +468,28 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     public static void cancelNotification(Context ctx, int alarmId) {
-        // Stop the ring service
-        Intent svc = new Intent(ctx, AlarmRingService.class);
-        svc.setAction("STOP");
-        try { ctx.startService(svc); } catch (Exception ignored) {}
+        // Stop the ring service only if THIS alarm is ringing. Every app open cancels
+        // and re-arms other alarms, which used to cut off an adhan in progress.
+        if (AlarmRingService.ringingId == alarmId) {
+            Intent svc = new Intent(ctx, AlarmRingService.class);
+            svc.setAction("STOP");
+            try { ctx.startService(svc); } catch (Exception ignored) {}
+        }
         android.app.NotificationManager nm =
             (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(alarmId > 0 ? alarmId : 8001);
+    }
+
+    private static boolean usesReusableAlarmId(int alarmId) {
+        // Reserved prayer-reminder bands from reminders.ts.
+        return (alarmId >= 5100000 && alarmId < 5500000);
+    }
+
+    static boolean wasCompletedOnce(SharedPreferences prefs, int alarmId) {
+        // Older versions may already have saved completion for these reused IDs.
+        return !usesReusableAlarmId(alarmId)
+            && prefs.getStringSet("alarm_completed_once", java.util.Collections.emptySet())
+                .contains(String.valueOf(alarmId));
     }
 
     /**
@@ -385,7 +511,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         java.util.Set<String> completed = new java.util.HashSet<>(
             p.getStringSet("alarm_completed_once", java.util.Collections.emptySet()));
-        if (!p.contains("alarm_commitment_" + alarmId)
+        if (!usesReusableAlarmId(alarmId)
+                && !p.contains("alarm_commitment_" + alarmId)
                 && p.getString("alarm_days_" + alarmId, "").isEmpty()) {
             completed.add(String.valueOf(alarmId));
         }
@@ -393,5 +520,10 @@ public class AlarmReceiver extends BroadcastReceiver {
             .putString("alarm_last_dismiss_ymd", today)
             .putStringSet("alarm_dismiss_commitments", ids)
             .remove("alarm_pending_tasks").apply();
+    }
+
+    /** True for a prayer adhan (not the test id) firing more than 30 min after its time. */
+    static boolean isStaleAdhan(int alarmId, long dueMs, long nowMs) {
+        return alarmId >= 5100000 && alarmId < 5109999 && dueMs > 0 && nowMs - dueMs > 30 * 60_000L;
     }
 }

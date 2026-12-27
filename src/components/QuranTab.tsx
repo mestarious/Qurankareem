@@ -39,7 +39,7 @@ export const QuranTab: React.FC<Props> = ({ state, onChangeState }) => {
   if (section !== 'hub') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'hidden', boxSizing: 'border-box' }}>
+        <div style={{ flex: 1, minHeight: 0, boxSizing: 'border-box' }}>
           <React.Suspense fallback={<LazyFallback />}>
             {section === 'online_quran' && <OnlineQuran lang={lang} onBack={() => setSection('hub')} />}
             {section === 'memorization' && <QuranMemorization state={state} onChangeState={onChangeState} lang={lang} onGoBack={() => setSection('hub')} />}
@@ -51,8 +51,8 @@ export const QuranTab: React.FC<Props> = ({ state, onChangeState }) => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', boxSizing: 'border-box' }}>
-        <div style={{ padding: '16px 14px 24px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+      <div className="edge-list">
+        <div style={{ padding: '16px 14px 96px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
           <KhatmPlanner state={state} onChangeState={onChangeState} lang={lang} />
           <QuranGridCard
             emoji="📖"

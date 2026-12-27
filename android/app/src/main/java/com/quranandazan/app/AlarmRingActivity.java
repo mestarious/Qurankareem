@@ -37,6 +37,7 @@ public class AlarmRingActivity extends ComponentActivity {
     private boolean missionComplete;
 
     private MediaPlayer ownPlayer;
+    private int prevVolume = -1; // alarm volume before this screen maxed it
 
     private TextView progressView, clockView;
     private Button   dismissBtn;
@@ -66,12 +67,22 @@ public class AlarmRingActivity extends ComponentActivity {
         if (isAdhan) watchAdhanStop();
     }
 
+    // singleTop: a second alarm reuses this screen, so rebuild it for that alarm.
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getIntExtra("alarmId", alarmId) == alarmId) return;
+        setIntent(intent);
+        recreate();
+    }
+
     // Close the adhan screen whenever the adhan stops by ANY route — side button,
     // notification Stop, floating bar, or the recitation simply finishing.
     private android.content.BroadcastReceiver adhanStopReceiver;
     private void watchAdhanStop() {
         adhanStopReceiver = new android.content.BroadcastReceiver() {
-            @Override public void onReceive(Context c, Intent i) { if (!isFinishing()) finish(); }
+            @Override public void onReceive(Context c, Intent i) {
+                if (!isFinishing() && getIntent().getIntExtra("alarmId", alarmId) == alarmId) finish();
+            }
         };
         try {
             androidx.core.content.ContextCompat.registerReceiver(this, adhanStopReceiver,
@@ -104,8 +115,11 @@ public class AlarmRingActivity extends ComponentActivity {
             if (isFinishing() || AlarmRingService.isRinging || ownPlayer != null) return;
             try {
                 AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                if (am != null) am.setStreamVolume(AudioManager.STREAM_ALARM,
-                    am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
+                if (am != null) {
+                    prevVolume = am.getStreamVolume(AudioManager.STREAM_ALARM);
+                    am.setStreamVolume(AudioManager.STREAM_ALARM,
+                        am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
+                }
             } catch (Exception ignored) {}
             ownPlayer = buildPlayer(alarmSound);
             if (ownPlayer != null) {
@@ -152,6 +166,13 @@ public class AlarmRingActivity extends ComponentActivity {
             try { ownPlayer.release(); } catch (Exception ignored) {}
             ownPlayer = null;
         }
+        if (prevVolume >= 0) {
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) am.setStreamVolume(AudioManager.STREAM_ALARM, prevVolume, 0);
+            } catch (Exception ignored) {}
+            prevVolume = -1;
+        }
     }
 
     private void showWhenLocked() {
@@ -191,6 +212,7 @@ public class AlarmRingActivity extends ComponentActivity {
         SharedPreferences p = getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
         mission        = p.getString("alarm_mission_" + alarmId, "dismiss_no_mission");
         autoDismissSecs= p.getInt("alarm_mauto_" + alarmId, 0);
+        if (autoDismissSecs <= 0) autoDismissSecs = 60; // 0 could never be dismissed
         snoozeEnabled  = p.getBoolean("alarm_snz_en_"  + alarmId, true);
         snoozeDurationMins = Math.max(1, p.getInt("alarm_snz_dur_" + alarmId, 5));
         snoozeLimit    = p.getInt("alarm_snz_lim_"   + alarmId, 0);
@@ -284,8 +306,10 @@ public class AlarmRingActivity extends ComponentActivity {
         setContentView(scroll);
         startClock();
 
-        if ("dismiss_auto_dismiss".equals(mission) && autoDismissSecs > 0) {
-            progressView.postDelayed(this::completeMission, autoDismissSecs * 1000L);
+        if ("dismiss_auto_dismiss".equals(mission)) {
+            // A closed screen must not end whichever alarm rang (or was snoozed) next.
+            progressView.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) completeMission(); },
+                autoDismissSecs * 1000L);
         }
     }
 

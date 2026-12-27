@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { qiblaDirection, withNewCoords } from './prayer';
 import { getCurrentCoords, LocationError, type LocationFailReason } from './location';
+import { CitySearch } from './CitySearch';
+import { syncPrayerReminders } from './reminders';
 import AppBlocker from '../plugins/AzanNative';
 import { Capacitor } from '@capacitor/core';
 
@@ -63,12 +65,18 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
     if (h != null && !isNaN(h)) setHeading((h + 360) % 360);
   });
 
+  const save = (lat: number, lng: number, tz?: string, place?: string) => {
+    const next = withNewCoords(m, lat, lng, tz, place);
+    onChangeState({ muslim: next });
+    syncPrayerReminders(next, lang).catch(() => {});
+  };
+
   const fetchLocation = async () => {
     if (m.coords) return;
     setLocErr(null);
     try {
       const c = await getCurrentCoords();
-      onChangeState({ muslim: withNewCoords(m, c.lat, c.lng) });
+      save(c.lat, c.lng);
     } catch (e: any) {
       setLocErr(e instanceof LocationError ? e.reason : 'unknown');
     }
@@ -260,10 +268,11 @@ export const Qibla: React.FC<Props> = ({ state, onChangeState, lang }) => {
       <div style={{ marginTop: 24 }}>
         {qibla == null ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            <CitySearch lang={lang} onPick={save} />
             <button onClick={start} disabled={busy}
               style={{ background: GREEN, color: '#fff', fontWeight: 800, border: 'none', borderRadius: 14,
                 padding: '13px 26px', fontSize: 15, cursor: 'pointer', opacity: busy ? .6 : 1 }}>
-              {busy ? '…' : A('تحديد الموقع للقبلة', 'Set Location for Qibla')}
+              {busy ? '…' : A('📍 استخدم موقع الهاتف', '📍 Use my location')}
             </button>
             {locErr && (
               <p style={{ color: 'rgb(var(--bad))', fontSize: 12, margin: 0, lineHeight: 1.5 }}>

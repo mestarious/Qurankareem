@@ -33,17 +33,9 @@ export interface MuslimState {
    * always uses its dedicated adhan unless this is 'silent'.
    */
   adhanTone?: string;
-  /**
-   * Full-adhan alarm at prayer time. When enabled, a real lock-screen alarm
-   * (the native alarm engine) plays the chosen adhan recitation at each enabled
-   * prayer's time. `tone` is a SOUND_FILES / assets/public/sounds id
-   * (e.g. 'azan_makkah'); Fajr always uses the dedicated Fajr adhan.
-   */
+  /** `prayers` is the older home of the per-prayer switches (`reminders` wins); vibrate defaults to on. */
   azanAlarm?: {
-    enabled: boolean;
-    /** 'azan' = full adhan recitation; 'voice' = short spoken "It's time to pray …". */
-    mode?: 'azan' | 'voice';
-    tone: string;
+    vibrate?: boolean;
     prayers?: Partial<Record<'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>>;
   };
   /** Dhikr tap counts per YYYY-MM-DD. */

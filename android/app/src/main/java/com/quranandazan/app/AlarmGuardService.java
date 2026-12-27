@@ -39,8 +39,10 @@ public class AlarmGuardService extends Service {
     public static boolean isRunning = false;
 
     private AudioTrack       silentTrack;
-    private Thread           feederThread;
+    private volatile Thread  feederThread;
     private volatile boolean feeding = false;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable restartAudio = () -> { stopSilentAudio(); startSilentAudio(); };
 
     public static void start(Context ctx) {
         if (isRunning) return;
@@ -169,19 +171,24 @@ public class AlarmGuardService extends Service {
                         AudioTrack t = silentTrack;
                         if (t == null) break;
                         int wrote = t.write(silence, 0, silence.length);
-                        if (wrote < 0) break; // error
+                        if (wrote <= 0) break; // error
                     } catch (Exception e) { break; }
                 }
+                // The track dies when the audio system restarts or the output changes.
+                // Without a new one the phone freezes the app and its alarms.
+                if (feeding && Thread.currentThread() == feederThread) main.postDelayed(restartAudio, 5_000);
             }, "alarm-guard-silence");
             feederThread.setPriority(Thread.MIN_PRIORITY);
             feederThread.start();
         } catch (Exception e) {
             feeding = false;
+            main.postDelayed(restartAudio, 60_000);
         }
     }
 
     private void stopSilentAudio() {
         feeding = false;
+        main.removeCallbacks(restartAudio);
         try { if (feederThread != null) feederThread.interrupt(); } catch (Exception ignored) {}
         feederThread = null;
         try {

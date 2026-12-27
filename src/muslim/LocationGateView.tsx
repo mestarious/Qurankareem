@@ -1,11 +1,9 @@
-// The location-permission overlay (the "Prayer Times — Turn on Location /
-// Use my location / Enter coordinates manually" screen). Self-contained so it
-// can be opened as a full-screen modal from the Profile hero's GPS button.
-// When a location is set it calls onDone so the opener can close itself.
+// Set the location: search a city, or use the phone's GPS. Calls onDone once saved.
 import React, { useEffect, useState } from 'react';
 import type { AppState } from '../types';
 import { getCurrentCoords, LocationError } from './location';
 import { withNewCoords } from './prayer';
+import { CitySearch } from './CitySearch';
 import { syncPrayerReminders } from './reminders';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
@@ -26,9 +24,6 @@ export const LocationGateView: React.FC<Props> = ({ state, onChangeState, lang, 
   const m = state.muslim || {};
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [showManual, setShowManual] = useState(false);
-  const [manualLat, setManualLat] = useState('');
-  const [manualLng, setManualLng] = useState('');
   const [locOn, setLocOn] = useState(false);
   const [permOk, setPermOk] = useState(false);
 
@@ -49,31 +44,35 @@ export const LocationGateView: React.FC<Props> = ({ state, onChangeState, lang, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const save = (lat: number, lng: number, tz?: string, place?: string) => {
+    const next = withNewCoords(m, lat, lng, tz, place);
+    onChangeState({ muslim: next });
+    syncPrayerReminders(next, lang).catch(() => {});
+    onDone?.();
+  };
+
   const refreshLocation = async () => {
     setBusy(true); setErr(null);
     try {
       const c = await getCurrentCoords();
-      const next = withNewCoords(m, c.lat, c.lng);
-      onChangeState({ muslim: next });
-      syncPrayerReminders(next, lang).catch(() => {});
-      onDone?.();
+      save(c.lat, c.lng);
     } catch (e: any) {
       const reason = e instanceof LocationError ? e.reason : 'unknown';
       const msg = reason === 'denied'
         ? (lang === 'ar'
-            ? 'تم رفض إذن الموقع. فعّله من إعدادات الهاتف > التطبيقات > Quran & Azan > الأذونات، أو أدخل الإحداثيات يدوياً.'
-            : 'Location permission was denied. Enable it in Settings > Apps > Quran & Azan > Permissions, or enter coordinates manually.')
+            ? 'تم رفض إذن الموقع. فعّله من إعدادات الهاتف > التطبيقات > Quran & Azan > الأذونات، أو ابحث عن مدينتك.'
+            : 'Location permission was denied. Enable it in Settings > Apps > Quran & Azan > Permissions, or search your city.')
         : reason === 'unavailable'
         ? (lang === 'ar'
-            ? 'تأكد أن خدمة الموقع (GPS) مفعّلة، ثم انتقل للخارج أو قرب نافذة وأعد المحاولة، أو أدخل الإحداثيات يدوياً.'
-            : 'Enable device Location (GPS) and step outdoors or near a window, then retry. Or enter coordinates manually.')
+            ? 'تأكد أن خدمة الموقع (GPS) مفعّلة، ثم انتقل للخارج أو قرب نافذة وأعد المحاولة، أو ابحث عن مدينتك.'
+            : 'Enable device Location (GPS) and step outdoors or near a window, then retry. Or search your city.')
         : reason === 'timeout'
         ? (lang === 'ar'
-            ? 'انتهت مهلة تحديد الموقع. انتقل إلى مكان مفتوح وأعد المحاولة، أو أدخل الإحداثيات يدوياً.'
-            : 'Timed out getting a fix. Move to an open area and retry, or enter coordinates manually.')
+            ? 'انتهت مهلة تحديد الموقع. انتقل إلى مكان مفتوح وأعد المحاولة، أو ابحث عن مدينتك.'
+            : 'Timed out getting a fix. Move to an open area and retry, or search your city.')
         : (lang === 'ar'
-            ? 'تعذّر تحديد الموقع — فعّل إذن الموقع في إعدادات الجهاز أو أدخل الإحداثيات يدوياً.'
-            : 'Could not get location. Grant location permission in device Settings, or enter coordinates manually.');
+            ? 'تعذّر تحديد الموقع — فعّل إذن الموقع في إعدادات الجهاز أو ابحث عن مدينتك.'
+            : 'Could not get location. Grant location permission in device Settings, or search your city.');
       setErr(msg);
     } finally {
       setBusy(false);
@@ -81,37 +80,20 @@ export const LocationGateView: React.FC<Props> = ({ state, onChangeState, lang, 
     }
   };
 
-  const applyManual = () => {
-    const lat = parseFloat(manualLat);
-    const lng = parseFloat(manualLng);
-    if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      setErr(lang === 'ar' ? 'إحداثيات غير صالحة' : 'Invalid coordinates');
-      return;
-    }
-    const next = withNewCoords(m, lat, lng);
-    onChangeState({ muslim: next });
-    syncPrayerReminders(next, lang).catch(() => {});
-    setShowManual(false);
-    setErr(null);
-    onDone?.();
-  };
-
   return (
-    <div style={{ padding: '32px 24px', textAlign: 'center' }}>
-      <div style={{ fontSize: 46, marginBottom: 14 }}>🕌</div>
+    <div style={{ padding: '16px 20px 24px', textAlign: 'center' }}>
       <h3 style={{ color: 'rgb(var(--fg))', fontWeight: 800, fontSize: 20, margin: 0 }}>
-        {lang === 'ar' ? 'مواقيت الصلاة' : 'Prayer Times'}
+        {lang === 'ar' ? 'أين أنت؟' : 'Where are you?'}
       </h3>
-      <p style={{ color: 'rgba(var(--fg),0.6)', fontSize: 13, lineHeight: 1.6, margin: '10px 0 22px' }}>
+      <p style={{ color: 'rgba(var(--fg),0.6)', fontSize: 13, lineHeight: 1.6, margin: '8px 0 14px' }}>
         {lang === 'ar'
           ? 'نحتاج موقعك مرة واحدة لحساب المواقيت بدقة — يعمل بلا إنترنت بعد ذلك.'
           : 'We need your location once to compute accurate times. It then works fully offline.'}
       </p>
-      <p style={{ color: 'rgb(var(--acc2))', fontSize: 12, fontWeight: 700, lineHeight: 1.5, maxWidth: 320, margin: '-14px auto 22px' }}>
-        {lang === 'ar'
-          ? '🔒 مرة واحدة فقط — فعّل الموقع، احصل على مواقيتك، ثم يمكنك إيقاف الموقع مجدداً.'
-          : '🔒 Just once — turn Location on, get your times, then you can turn it off again right after.'}
-      </p>
+      <CitySearch lang={lang} onPick={save} />
+      <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 13, margin: '16px 0 12px' }}>
+        {lang === 'ar' ? 'أو استخدم موقع الهاتف' : 'or use your phone’s location'}
+      </div>
 
       {/* STEP 1 — turn on the phone's Location (GPS) master switch. */}
       <button onClick={() => AppBlocker.openLocationSettings().catch(() => {})}
@@ -147,46 +129,6 @@ export const LocationGateView: React.FC<Props> = ({ state, onChangeState, lang, 
         </div>
       )}
 
-      {/* Manual coordinates fallback */}
-      {!showManual ? (
-        <button onClick={() => setShowManual(true)}
-          style={{ marginTop: 16, background: 'transparent', color: 'rgba(var(--fg),0.6)', border: '1px solid rgba(var(--fg),.15)',
-            borderRadius: 12, padding: '10px 20px', fontSize: 13, cursor: 'pointer' }}>
-          {lang === 'ar' ? 'إدخال الإحداثيات يدوياً' : 'Enter coordinates manually'}
-        </button>
-      ) : (
-        <div style={{ marginTop: 16, background: 'rgb(var(--card))', border: '1px solid rgba(var(--fg),.1)',
-          borderRadius: 16, padding: 16, textAlign: 'left', maxWidth: 340, marginInline: 'auto' }}>
-          <div style={{ color: 'rgba(var(--fg),.7)', fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
-            {lang === 'ar' ? 'أدخل خط العرض وخط الطول' : 'Enter Latitude & Longitude'}
-          </div>
-          <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, marginBottom: 10, lineHeight: 1.5 }}>
-            {lang === 'ar' ? 'مثال — مكة المكرمة: 21.3891 , 39.8579' : 'Example — Mecca: 21.3891, 39.8579'}
-          </div>
-          <input value={manualLat} onChange={e => setManualLat(e.target.value)}
-            placeholder={lang === 'ar' ? 'خط العرض (مثال: 21.3891)' : 'Latitude (e.g. 21.3891)'}
-            type="number" inputMode="decimal"
-            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--fg),.06)', color: 'rgb(var(--fg))',
-              border: '1px solid rgba(var(--fg),.12)', borderRadius: 10, padding: '10px 12px', fontSize: 14, marginBottom: 8 }} />
-          <input value={manualLng} onChange={e => setManualLng(e.target.value)}
-            placeholder={lang === 'ar' ? 'خط الطول (مثال: 39.8579)' : 'Longitude (e.g. 39.8579)'}
-            type="number" inputMode="decimal"
-            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--fg),.06)', color: 'rgb(var(--fg))',
-              border: '1px solid rgba(var(--fg),.12)', borderRadius: 10, padding: '10px 12px', fontSize: 14, marginBottom: 12 }} />
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setShowManual(false)}
-              style={{ flex: 1, padding: '10px', background: 'transparent', color: 'rgba(var(--fg),0.6)',
-                border: '1px solid rgba(var(--fg),.12)', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
-              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-            </button>
-            <button onClick={applyManual}
-              style={{ flex: 2, padding: '10px', background: GREEN, color: '#fff', fontWeight: 800,
-                border: 'none', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>
-              {lang === 'ar' ? 'تطبيق' : 'Apply'}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

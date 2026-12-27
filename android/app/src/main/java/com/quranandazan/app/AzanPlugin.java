@@ -349,6 +349,13 @@ public class AzanPlugin extends Plugin {
                 call.resolve(); return;
             }
 
+            // A fired adhan moves its saved time forward, so one still in the past never reached us.
+            SharedPreferences saved = getContext().getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
+            long lastDue = saved.getLong("alarm_time_" + id, 0L);
+            if (lastDue > 0 && System.currentTimeMillis() - lastDue > 120_000L) {
+                AlarmReceiver.logAdhan(getContext(), id, saved.getString("alarm_task_" + id, task), "missed", lastDue);
+            }
+
             // Persist alarm data so AlarmReceiver / AlarmRingActivity can read it
             // even if the app process is killed.
             android.content.SharedPreferences.Editor ed =
@@ -365,6 +372,15 @@ public class AzanPlugin extends Plugin {
             ed.putString("alarm_task_"  + id, task);
             ed.putString("alarm_sound_" + id, sound);
             ed.putLong("alarm_time_"    + id, atMs);
+            JSArray futureTimes = call.getArray("futureTimes");
+            StringBuilder dates = new StringBuilder();
+            if (futureTimes != null) {
+                for (int j = 0; j < futureTimes.length(); j++) {
+                    if (j > 0) dates.append(',');
+                    dates.append(futureTimes.getLong(j));
+                }
+            }
+            ed.putString("alarm_dates_" + id, dates.toString());
 
             // ── Full config so the native lock-screen ring honours user settings ──
             ed.putString("alarm_timestr_" + id, call.getString("timeStr", ""));
@@ -404,8 +420,8 @@ public class AzanPlugin extends Plugin {
                 getContext().getSystemService(android.content.Context.ALARM_SERVICE);
             if (am == null) { call.resolve(); return; }
 
-            // ANDROID 12+ : exact alarms require special permission. If we don't have it,
-            // fall back to setExactAndAllowWhileIdle which still fires (just not "alarm clock" priority).
+            // Android 12+ requires special access for exact alarms. Use an
+            // inexact wakeup when that access is unavailable.
             boolean canExact = true;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 canExact = am.canScheduleExactAlarms();
@@ -422,8 +438,7 @@ public class AzanPlugin extends Plugin {
                     new android.app.AlarmManager.AlarmClockInfo(atMs, showPi);
                 am.setAlarmClock(clockInfo, pi);
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                // Fires even in Doze mode
-                am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, atMs, pi);
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, atMs, pi);
             } else {
                 am.setExact(android.app.AlarmManager.RTC_WAKEUP, atMs, pi);
             }
@@ -434,11 +449,57 @@ public class AzanPlugin extends Plugin {
             // silent retention notifications. Real alarm IDs are always >= 100000
             // (Date.now() for AlarmManager, 100000+(id%900000) for CommitmentsAlarms).
             AlarmGuardService.start(getContext());
+            AlarmReceiver.ensureRecovery(getContext());
 
             call.resolve();
         } catch (Exception e) {
             call.reject("scheduleAlarm failed: " + e.getMessage());
         }
+    }
+
+    @PluginMethod public void setWindowColor(PluginCall call) {
+        final int color;
+        try { color = android.graphics.Color.parseColor(call.getString("color", "")); }
+        catch (RuntimeException e) { call.reject("bad color"); return; }
+        getActivity().runOnUiThread(() -> getActivity().getWindow()
+            .setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color)));
+        call.resolve();
+    }
+
+    @PluginMethod public void vibrate(PluginCall call) {
+        android.os.Vibrator v = (android.os.Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+        int ms = Math.max(1, Math.min(1000, call.getInt("ms", 50)));
+        try {
+            if (v != null && v.hasVibrator()) {
+                android.media.AudioAttributes aa = new android.media.AudioAttributes.Builder()
+                    .setUsage(Boolean.TRUE.equals(call.getBoolean("alarm", false))
+                        ? android.media.AudioAttributes.USAGE_ALARM : android.media.AudioAttributes.USAGE_MEDIA).build();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE), aa);
+                } else v.vibrate(ms, aa);
+            }
+            call.resolve();
+        } catch (RuntimeException e) { call.reject("Vibration failed", e); }
+    }
+
+    /** Recent adhans and why Android last closed the app, for Settings. */
+    @PluginMethod
+    public void getAdhanLog(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("log", getContext().getSharedPreferences("AdhanLog", Context.MODE_PRIVATE).getString("log", "[]"));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager)
+                    getContext().getSystemService(Context.ACTIVITY_SERVICE);
+                java.util.List<android.app.ApplicationExitInfo> exits =
+                    am.getHistoricalProcessExitReasons(getContext().getPackageName(), 0, 1);
+                if (!exits.isEmpty()) {
+                    r.put("exitAt", exits.get(0).getTimestamp());
+                    r.put("exitReason", exits.get(0).getReason());
+                }
+            } catch (Exception ignored) {}
+        }
+        call.resolve(r);
     }
 
     @PluginMethod
@@ -460,7 +521,7 @@ public class AzanPlugin extends Plugin {
             SharedPreferences.Editor editor = prefs.edit();
             // The old mission keys (mdiff, mmath, …) are no longer written but are
             // still wiped here so alarms saved by older versions are cleaned up.
-            String[] cancelSuffixes = {"alarm_time_","alarm_rtime_","alarm_days_","alarm_timestr_","alarm_commitment_","alarm_task_",
+            String[] cancelSuffixes = {"alarm_time_","alarm_dates_","alarm_rtime_","alarm_days_","alarm_timestr_","alarm_commitment_","alarm_task_",
                 "alarm_sound_","alarm_mission_","alarm_mdiff_","alarm_mmath_","alarm_mtap_",
                 "alarm_mshake_","alarm_mtype_","alarm_mauto_","alarm_snz_en_","alarm_snz_dur_",
                 "alarm_snz_lim_","alarm_snz_count_","alarm_vibrate_","alarm_voice_","alarm_mwalk_","alarm_mtasbih_"};
@@ -579,12 +640,11 @@ public class AzanPlugin extends Plugin {
             Intent i = new Intent();
             i.setComponent(cn);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (i.resolveActivity(getContext().getPackageManager()) != null) {
-                try {
-                    getContext().startActivity(i);
-                    JSObject r = new JSObject(); r.put("opened", true); call.resolve(r); return;
-                } catch (Exception ignored) {}
-            }
+            // No resolveActivity() check: Android 11+ hides other packages from it.
+            try {
+                getContext().startActivity(i);
+                JSObject r = new JSObject(); r.put("opened", true); call.resolve(r); return;
+            } catch (Exception ignored) {}
         }
         // Fallback: this app's App Info page (user can find Auto-launch / Battery there)
         try {

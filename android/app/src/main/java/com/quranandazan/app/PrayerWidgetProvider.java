@@ -6,11 +6,9 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -53,23 +51,12 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         long atMs = 0L;
         long now = System.currentTimeMillis();
 
-        try {
-            SharedPreferences p = context.getSharedPreferences(PrayerNotifService.PREFS, Context.MODE_PRIVATE);
-            String json;
-            synchronized (PrayerNotifService.PREFS_LOCK) { json = p.getString(PrayerNotifService.K_SCHEDULE, ""); }
-            if (json != null && !json.isEmpty()) {
-                JSONArray arr = new JSONArray(json);
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    long at = o.optLong("atMs", 0);
-                    if (at <= now) continue;
-                    label = o.optString("label", "");
-                    timeStr = o.optString("timeStr", "");
-                    atMs = at;
-                    break;
-                }
-            }
-        } catch (Exception ignored) {}
+        JSONObject next = PrayerNotifService.nextPrayer(context, now);
+        if (next != null) {
+            label = next.optString("label", "");
+            timeStr = next.optString("timeStr", "");
+            atMs = next.optLong("atMs", 0);
+        }
 
         views.setTextViewText(R.id.pw_name, label);
         views.setTextViewText(R.id.pw_time, timeStr.isEmpty() ? "Set your location" : timeStr);

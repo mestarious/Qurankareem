@@ -84,8 +84,8 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
 
   const fmt = (d: Date) => d.toLocaleTimeString(lang === 'ar' ? 'ar' : 'en-US',
     { hour: 'numeric', minute: '2-digit', ...(m.coords?.tz ? { timeZone: m.coords.tz } : {}) });
-  // Show a real place name rather than raw decimals. Resolved once per location
-  // and cached by the geocode module; coords stay the fallback when offline.
+  // Place name of a GPS location, resolved once and cached by the geocode module;
+  // "My location" stays the fallback when offline.
   const [geoName, setGeoName] = useState<string | null>(null);
   useEffect(() => {
     const c = m.coords;
@@ -97,7 +97,7 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
     return () => { alive = false; };
   }, [m.coords?.lat, m.coords?.lng, m.coords?.place]);
   const place = m.coords?.place || geoName
-    || (m.coords ? `${m.coords.lat.toFixed(2)}, ${m.coords.lng.toFixed(2)}` : null);
+    || (m.coords ? (lang === 'ar' ? 'موقعي' : 'My location') : null);
 
   // 🧿 (nazar amulet) previously stood for Tasbeeh — an amulet against the evil
   // eye is superstition, not something an Islamic app should ship. House icons
@@ -214,7 +214,7 @@ export const PrayerHome: React.FC<Props> = ({ state, onChangeState, onOpenFeatur
         <div dir={lang === 'ar' ? 'rtl' : 'ltr'} onClick={(e) => { if (e.target === e.currentTarget) setShowLocation(false); }}
           style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column',
             paddingTop: 'var(--sa-t)', paddingLeft: 'var(--sa-l)', paddingRight: 'var(--sa-r)' }}>
-          <div style={{ marginTop: 'auto', maxHeight: '90%', overflowY: 'auto', background: BG, borderRadius: '24px 24px 0 0',
+          <div style={{ marginTop: 'auto', height: '90%', overflowY: 'auto', background: BG, borderRadius: '24px 24px 0 0',
             width: '100%', maxWidth: 640, marginInline: 'auto', paddingBottom: 'calc(16px + var(--sa-b))' }}>
             <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 12 }}>
               <button onClick={() => setShowLocation(false)} aria-label={A('إغلاق', 'Close')}

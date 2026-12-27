@@ -5,13 +5,12 @@ import { LANGUAGES, setUiLang, arHelper, type LangCode } from './i18n';
 import { Icon } from './components/Icons';
 import AzanNative from './plugins/AzanNative';
 import { DEFAULT_STATE } from './state/defaultState';
-import { PrayerTimes } from './muslim/PrayerTimes';
 import { PrayerHome, BG, MINT, type HomeFeature } from './components/PrayerHome';
 import { PrayerPermissions } from './components/PrayerPermissions';
-import { PrayerNotifSheet } from './muslim/PrayerTimesList';
+import { PrayerNotifSheet } from './muslim/PrayerNotifSheet';
 import { PrayerCheckIn } from './muslim/PrayerCheckIn';
 import { setPrayerStatus } from './muslim/prayerLog';
-import { syncPrayerReminders, syncAzanAlarms } from './muslim/reminders';
+import { syncPrayerReminders } from './muslim/reminders';
 import { PrayerSettings } from './components/PrayerSettings';
 import { ReviewPrompt } from './components/ReviewPrompt';
 import { AboutPrivacy } from './components/AboutPrivacy';
@@ -64,8 +63,8 @@ function loadState(): AppState {
 
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
-  // Full-screen page opened from Home (feature grid) or Settings (adhan alarm).
-  const [page, setPage] = useState<HomeFeature | 'adhan_alarm' | 'about' | null>(null);
+  // Full-screen page opened from Home (feature grid) or Settings.
+  const [page, setPage] = useState<HomeFeature | 'about' | null>(null);
   const [showAdhanSheet, setShowAdhanSheet] = useState(false);
   const updateState = (update: Partial<AppState>) => setState(prev => ({ ...prev, ...update }));
 
@@ -89,6 +88,7 @@ export default function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES.find(t => t.id === theme)!.bg);
     // Style names the background: Light = dark status-bar icons.
     if (Capacitor.isNativePlatform()) {
+      AzanNative.setWindowColor({ color: THEMES.find(t => t.id === theme)!.bg }).catch(() => {});
       SystemBars.setStyle({ style: theme === 'night' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
     }
   }, [theme]);
@@ -109,7 +109,6 @@ export default function App() {
     const muslim = { ...(state.muslim || {}), ...patch } as MuslimState;
     updateState({ muslim });
     syncPrayerReminders(muslim, lg).catch(() => {});
-    syncAzanAlarms(muslim, lg).catch(() => {});
   };
 
   // Re-arm the adhan alarms + reminders on launch and every resume, reading the
@@ -212,7 +211,6 @@ export default function App() {
     calendar:    { en: 'Hijri Calendar',  ar: 'التقويم الهجري', icon: 'calendar' },
     zakat:       { en: 'Zakat',           ar: 'الزكاة',         icon: 'coin' },
     events:      { en: 'Islamic Events',  ar: 'المناسبات',      icon: 'star' },
-    adhan_alarm: { en: 'Adhan alarm',     ar: 'منبه الأذان',    icon: 'mosque' },
     about:       { en: 'Privacy & credits', ar: 'الخصوصية والمصادر', icon: 'info' },
   };
   // Screens that draw their own header with a back button.
@@ -236,14 +234,12 @@ export default function App() {
           </div>
         </div>
       )}
-      <div className={`flex-1 min-h-0 ${SELF_HEADER.has(page) ? 'overflow-hidden' : 'overflow-y-auto'}`}
-        style={SELF_HEADER.has(page) ? undefined : undefined}>
+      <div className={SELF_HEADER.has(page) ? 'flex-1 min-h-0' : 'edge-list'}>
         {page === 'adhkar'      && <Adhkar state={state} onChangeState={updateState} lang={lg} onGoBack={closePage} />}
         {page === 'duas'        && <Duas state={state} onChangeState={updateState} lang={lg} onGoBack={closePage} />}
         {page === 'events'      && <IslamicEvents state={state} onChangeState={updateState} lang={lg} onGoBack={closePage} />}
         {page === 'calendar'    && <HijriFasting state={state} onChangeState={updateState} lang={lg} />}
         {page === 'zakat'       && <ZakatCalculator state={state} onChangeState={updateState} lang={lg} />}
-        {page === 'adhan_alarm' && <PrayerTimes state={state} onChangeState={updateState} lang={lg} />}
         {page === 'about'       && <AboutPrivacy lang={lang} />}
       </div>
     </div>
@@ -290,8 +286,7 @@ export default function App() {
       </div>
 
       {[
-        { icon: 'bell', en: 'Adhan sound & notifications', ar: 'صوت الأذان والإشعارات', subEn: 'Tone · silent · per-prayer · test', subAr: 'النغمة · صامت · لكل صلاة · تجربة', go: () => setShowAdhanSheet(true) },
-        { icon: 'mosque', en: 'Adhan alarm & voice', ar: 'منبه الأذان والصوت', subEn: 'Full adhan or spoken reminder, Suhoor · Iftar', subAr: 'أذان كامل أو تذكير صوتي، سحور · إفطار', go: () => openPage('adhan_alarm') },
+        { icon: 'bell', en: 'Adhan sound & notifications', ar: 'صوت الأذان والإشعارات', subEn: 'Tone · volume · vibration · Suhoor · Iftar · test', subAr: 'النغمة · المستوى · الاهتزاز · سحور · إفطار · تجربة', go: () => setShowAdhanSheet(true) },
         { icon: 'info', en: 'Privacy & credits', ar: 'الخصوصية والمصادر', subEn: 'What the app shares · sources and licences', subAr: 'ما يشاركه التطبيق · المصادر والتراخيص', go: () => openPage('about') },
       ].map(r => (
         <button key={r.en} onClick={r.go}
@@ -322,8 +317,7 @@ export default function App() {
       <div id="app" className="m360-shell qa-shell w-full h-full overflow-hidden relative flex flex-col"
         >
         <main ref={mainRef}
-          className={`flex-1 min-h-0 relative z-[1] ${(state.tab === 'quran' && !page) || page ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}
-          style={state.tab === 'quran' && !page ? undefined : undefined}>
+          className={`flex-1 min-h-0 relative z-[1] ${(state.tab === 'quran' && !page) || page ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'}`}>
           <Suspense fallback={<div role="status" aria-label="Loading" className="min-h-full" />}>
             {page ? pageView : (
               <>
@@ -360,7 +354,6 @@ export default function App() {
 
         {showAdhanSheet && (
           <PrayerNotifSheet
-            prayerKey={'fajr'}
             lang={lg}
             muslim={state.muslim}
             onChangeMuslim={(patch) => applyPrayerCfg(patch)}

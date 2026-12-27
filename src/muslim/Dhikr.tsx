@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppState, MuslimState } from '../types';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Capacitor } from '@capacitor/core';
+import AzanNative from '../plugins/AzanNative';
 import { ymd } from './hijri';
 
 interface Props {
@@ -108,6 +109,8 @@ function playSound(kind: BeadSkin['sound']) {
 
 // ── Haptics ──────────────────────────────────────────────────────────────────
 function buzz(heavy = false) {
+  // Android's touch haptics are off when the phone's touch vibration is off.
+  if (Capacitor.getPlatform() === 'android') { AzanNative.vibrate({ ms: heavy ? 60 : 25 }).catch(() => {}); return; }
   if (Capacitor.isNativePlatform()) {
     Haptics.impact({ style: heavy ? ImpactStyle.Heavy : ImpactStyle.Light }).catch(() => {});
   } else if (typeof navigator !== 'undefined' && navigator.vibrate) {

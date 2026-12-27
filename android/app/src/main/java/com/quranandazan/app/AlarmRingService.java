@@ -52,6 +52,8 @@ public class AlarmRingService extends Service {
 
     public static final String CHANNEL_ID = "AlarmRingServiceChannel4";
     public static boolean isRinging = false;
+    /** Id of the alarm now ringing, or -1. Cancelling another alarm must not stop this one. */
+    static volatile int ringingId = -1;
 
     /** Sent (package-local) when the adhan stops, so AlarmRingActivity can close. */
     public static final String ACTION_ADHAN_STOPPED = "com.quranandazan.app.ADHAN_STOPPED";
@@ -71,6 +73,8 @@ public class AlarmRingService extends Service {
     private int            savedAlarmVolume = -1;
     private static final String PREF_PREV_ALARM_VOLUME = "alarm_prev_stream_volume";
     private Vibrator       vibrator;
+    // The wake alarm an adhan cut off, rung again once the adhan ends.
+    private Intent         current, interrupted;
     // Id of the alarm currently ringing — used to read its saved vibration toggle.
     private int            ringAlarmId = -1;
     private PowerManager.WakeLock wakeLock;
@@ -161,15 +165,20 @@ public class AlarmRingService extends Service {
                     startForeground(8001, quiet);
                 }
             } catch (Exception ignored) {}
+            interrupted = null;
             stopRinging();
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        int    alarmId = intent != null ? intent.getIntExtra("alarmId", 8001) : 8001;
-        String task    = intent != null ? intent.getStringExtra("task")  : "";
-        String sound   = intent != null ? intent.getStringExtra("sound") : "awakening";
+        // A restart by Android without an intent names no alarm: ringing here would
+        // be a phantom "Alarm" at a random time.
+        if (intent == null) { stopSelf(); return START_NOT_STICKY; }
+
+        int    alarmId = intent.getIntExtra("alarmId", 8001);
+        String task    = intent.getStringExtra("task");
+        String sound   = intent.getStringExtra("sound");
         if (task  == null || task.isEmpty())  task  = "Alarm";
         if (sound == null || sound.isEmpty()) sound = "awakening";
 
@@ -237,6 +246,7 @@ public class AlarmRingService extends Service {
             }
         } catch (RuntimeException e) {
             android.util.Log.w("AlarmRingService", "Foreground promotion denied", e);
+            AlarmReceiver.adhanNotPlayed(this, alarmId, task, "blocked");
             stopRinging();
             stopSelf();
             return START_NOT_STICKY;
@@ -246,10 +256,19 @@ public class AlarmRingService extends Service {
         // phone is on silent / vibrate / Do Not Disturb, skip the adhan entirely.
         // Checked after startForeground so the OS start-in-time rule is still met.
         if (isAdhan && adhanSilencedByPhone()) {
+            // A wake alarm already ringing must go on.
+            if (isRinging && current != null) return onStartCommand(current, 0, startId);
             try { stopForeground(true); } catch (Exception ignored) {}
             stopSelf();
             return START_NOT_STICKY;
         }
+
+        // Clear any previous ring BEFORE taking the wake lock: stopRinging() releases
+        // it, which let an idle phone fall asleep before the sound started.
+        interrupted = isAdhan && isRinging && !(ringingId >= 5100000 && ringingId < 5110000) ? current : null;
+        current = intent;
+        stopRinging();
+        ringingId = alarmId;
 
         // Foreground is now established. The slower, failure-prone work (starting
         // another service, acquiring a wake lock, raising the overlay window) runs
@@ -263,12 +282,13 @@ public class AlarmRingService extends Service {
                 wakeLock = pm.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                     "commit:alarmRing");
-                wakeLock.acquire(5 * 60 * 1000L); // max 5 min
+                wakeLock.acquire(10 * 60 * 1000L); // max 10 min
             }
         } catch (Exception ignored) {}
 
         ringAlarmId = alarmId;
         startRinging(sound, isAdhan);
+        if (isAdhan) AlarmReceiver.logAdhan(this, alarmId, task, player != null ? "played" : "nosound");
 
         if (isAdhan) {
             startAdhanHardwareStop();
@@ -309,11 +329,17 @@ public class AlarmRingService extends Service {
         }
 
         isRinging = true;
-        return START_STICKY;
+        // Killed mid-ring: a wake alarm comes back with its own details, an adhan doesn't restart.
+        return isAdhan ? START_NOT_STICKY : START_REDELIVER_INTENT;
     }
 
     private void startRinging(String soundName, boolean isAdhan) {
-        stopRinging(); // clear any previous instance
+        // Vibration first, so it never depends on the sound loading.
+        vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (vibrator != null && vibrator.hasVibrator() && getSharedPreferences("AlarmData", Context.MODE_PRIVATE)
+                .getBoolean("alarm_vibrate_" + ringAlarmId, true)) {
+            mainHandler.post(vibrateLoop);
+        }
 
         // Adhan/azan tones are a call to prayer, not a wake buzzer: play the
         // recitation ONCE instead of looping it. The alarm screen still closes
@@ -371,12 +397,10 @@ public class AlarmRingService extends Service {
         for (String nm : names)
         for (String ext : extensions) {
             String assetPath = "public/sounds/" + nm + "." + ext;
-            try {
-                AssetFileDescriptor afd = getAssets().openFd(assetPath);
+            try (AssetFileDescriptor afd = getAssets().openFd(assetPath)) {
                 player = new MediaPlayer();
                 player.setAudioAttributes(attrs);
                 player.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-                afd.close();
                 player.setLooping(!playOnce);
                 player.prepare();
                 player.start();
@@ -414,13 +438,13 @@ public class AlarmRingService extends Service {
                 player = new MediaPlayer();
                 player.setAudioAttributes(attrs);
                 player.setDataSource(this, sysUri);
-                player.setLooping(true);
+                player.setLooping(!playOnce);
                 player.prepare();
                 player.start();
             } catch (Exception e) {
                 try {
                     player = MediaPlayer.create(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
-                    if (player != null) { player.setLooping(true); player.start(); }
+                    if (player != null) { player.setLooping(!playOnce); player.start(); }
                 } catch (Exception ignored) {}
             }
         }
@@ -440,7 +464,7 @@ public class AlarmRingService extends Service {
             try { player.setVolume(pct, pct); } catch (Exception ignored) {}
             try {
                 player.setOnCompletionListener(mp -> {
-                    try { stopSelf(); } catch (Exception ignored) {}
+                    finishAdhan();
                 });
             } catch (Exception ignored) {}
         }
@@ -460,45 +484,32 @@ public class AlarmRingService extends Service {
             } catch (Exception ignored) {}
             try { player.setVolume(apct, apct); } catch (Exception ignored) {}
         }
-
-        // ── Vibrate in repeating pattern ──────────────────────────
-        // Tag it as an ALARM vibration (USAGE_ALARM) so it still fires when the
-        // phone is on silent / Do Not Disturb / a ring mode that suppresses
-        // generic haptics — otherwise the adhan may ring but not vibrate.
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                android.os.VibratorManager vm =
-                    (android.os.VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
-                vibrator = (vm != null) ? vm.getDefaultVibrator()
-                                        : (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-            } else {
-                vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-            }
-            long[] pattern = {0, 800, 600, 800, 600};
-            // Honour the alarm's own vibration toggle (saved as alarm_vibrate_<id>).
-            boolean wantVibrate = isAdhan || getSharedPreferences("AlarmData", Context.MODE_PRIVATE)
-                .getBoolean("alarm_vibrate_" + ringAlarmId, true);
-            if (wantVibrate && vibrator != null && vibrator.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    VibrationEffect effect = VibrationEffect.createWaveform(pattern, 0);
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        android.os.VibrationAttributes va = new android.os.VibrationAttributes.Builder()
-                            .setUsage(android.os.VibrationAttributes.USAGE_ALARM).build();
-                        vibrator.vibrate(effect, va);
-                    } else {
-                        AudioAttributes aa = new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-                        vibrator.vibrate(effect, aa);
-                    }
-                } else {
-                    vibrator.vibrate(pattern, 0);
-                }
-            }
-        } catch (Exception ignored) {}
     }
 
+    /** Buzzes until stopRinging(). Each pass is a fresh vibration: Android cancels a
+     *  repeating one for good when the screen turns off or another app buzzes. */
+    private final Runnable vibrateLoop = new Runnable() {
+        @Override public void run() {
+            try {
+                // USAGE_ALARM still buzzes on silent and in Do Not Disturb.
+                AudioAttributes aa = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+                long[] pattern = {0, 800, 600, 800, 600};
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1), aa);
+                } else {
+                    vibrator.vibrate(pattern, -1, aa);
+                }
+            } catch (Exception e) {
+                android.util.Log.w("AlarmRingService", "Vibration failed", e);
+            }
+            mainHandler.postDelayed(this, 2800);
+        }
+    };
+
     private void stopRinging() {
+        mainHandler.removeCallbacks(vibrateLoop);
         try { if (player != null) { player.stop(); player.release(); player = null; } } catch (Exception ignored) {}
         try { if (vibrator != null) { vibrator.cancel(); } } catch (Exception ignored) {}
         try { if (wakeLock != null && wakeLock.isHeld()) { wakeLock.release(); wakeLock = null; } } catch (Exception ignored) {}
@@ -509,6 +520,7 @@ public class AlarmRingService extends Service {
         // the user pressing a volume key.
         restoreAlarmVolume();
         isRinging = false;
+        ringingId = -1;
     }
 
     /** Put STREAM_ALARM back to the level it had before the alarm forced it to max. */
@@ -626,8 +638,14 @@ public class AlarmRingService extends Service {
         mainHandler.post(() -> {
             if (!adhanActive) return;
             stopRinging();
-            try { stopSelf(); } catch (Exception ignored) {}
+            finishAdhan();
         });
+    }
+
+    /** The adhan ended: go back to the wake alarm it interrupted, or close. */
+    private void finishAdhan() {
+        if (interrupted != null) onStartCommand(interrupted, 0, 0);
+        else stopSelf();
     }
 
     private void teardownAdhanControls() {

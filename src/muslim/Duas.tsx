@@ -516,7 +516,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
   // ── Reciting one dhikr in the tasbih ────────────────────────────────────
   if (openDua && reciting) {
     return (
-      <div style={{ height: '100%', overflowY: 'auto' }}>
+      <div className="edge-page" style={{ paddingInline: 0, paddingTop: 0 }}>
         <Dhikr state={state} onChangeState={onChangeState} lang={lang}
           custom={{ ar: openDua.arabic, title: ar ? openDua.arTitle : openDua.title, target: targetOf(openDua), onBack: () => setReciting(false) }} />
       </div>
@@ -539,7 +539,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
             <Icon name="star" sz={20} col={favs.includes(openDua.id) ? 'rgb(var(--gold))' : 'rgba(var(--fg),.6)'} />
           </button>
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '18px 16px 40px' }}>
+        <div className="edge-list" style={{ paddingInline: 16, paddingTop: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
             <span style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 }}>
               {c ? A(c.ar, c.en) : (ar ? openDua.arCategory : openDua.category)}
@@ -584,7 +584,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
     const c = meta(cat);
     const title = cat === FAV ? A('المفضلة', 'Favourites') : c ? A(c.ar, c.en) : cat;
     return (
-      <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
+      <div className="edge-page">
         <Header title={title} icon={cat === FAV ? 'star' : c?.icon || 'hands'} onBack={() => setCat(null)} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {list.map(dua => (
@@ -624,7 +624,7 @@ export const Duas: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }) 
     ...CATS.filter(c => DUAS.some(d => d.category === c.key)),
   ];
   return (
-    <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
+    <div className="edge-page">
       <Header title={A('الأذكار', 'Azkar')} icon="hands" onBack={onGoBack} />
       <div style={{ color: 'rgba(var(--fg),0.6)', fontSize: 12, textAlign: 'center', marginBottom: 12 }}>
         {A(`${toAr(DUAS.length)} ذكرًا ودعاءً من القرآن والسنة`, `${DUAS.length} azkar & duas from the Quran and Sunnah`)}

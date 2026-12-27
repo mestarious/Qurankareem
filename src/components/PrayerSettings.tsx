@@ -66,7 +66,7 @@ export const PrayerSettings: React.FC<Props> = ({ muslim, lang, applyPrayerCfg }
 
           {/* High-latitude rule */}
           <div>
-            <div className="text-[12px] font-bold text-white/80 mb-1.5">{A('قاعدة خطوط العرض العالية', 'High-latitude rule')}</div>
+            <div className="text-[12px] font-bold text-white/80 mb-1.5">{A('قاعدة أقصى الشمال والجنوب', 'Far-north / far-south rule')}</div>
             <div className="grid grid-cols-2 gap-1.5">
               {([
                 { key: undefined, label: A('تلقائي', 'Auto') },

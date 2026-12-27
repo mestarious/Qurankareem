@@ -136,7 +136,7 @@ export const Adhkar: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }
   const handleReset = () => setCounts({});
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'rgb(var(--bg))' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px 10px', borderBottom: '1px solid rgba(var(--fg),0.06)', flexShrink: 0, position: 'relative' }}>
         <button onClick={onGoBack} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'rgb(var(--acc2))', fontSize: 28, lineHeight: 1, flexShrink: 0, zIndex: 1 }}>‹</button>
@@ -184,7 +184,7 @@ export const Adhkar: React.FC<Props> = ({ state, onChangeState, lang, onGoBack }
       )}
 
       {/* Adhkar list */}
-      <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 14px 20px' }}>
+      <div ref={listRef} className="edge-list" style={{ paddingInline: 14, paddingTop: 8 }}>
         {/* Reminder for the active session */}
         {(() => {
           const period = tab;

@@ -180,14 +180,18 @@ export function withNewCoords(m: MuslimState | undefined, lat: number, lng: numb
   return { ...base, calcMethod: d.calcMethod, madhab: d.madhab, calcMethodAuto: true };
 }
 
-export function computeDay(m: MuslimState | undefined, date = new Date()): DayTimes | null {
+/** Times for the city's calendar day at `date`, plus `dayOffset` whole days. */
+export function computeDay(m: MuslimState | undefined, date = new Date(), dayOffset = 0): DayTimes | null {
   const c = m?.coords;
   if (!c) return null;
   const coords = new Coordinates(c.lat, c.lng);
   const params = paramsFor(m);
   // Use the city's own calendar day when a timezone is known, so a searched
   // city in another zone shows its own day's times (not the phone's day).
-  const pt = new PrayerTimes(coords, dateInTz(c.tz, date), params);
+  // Calendar days, not 24 h steps: a clock change would repeat or skip a day.
+  const d = new Date(dateInTz(c.tz, date));
+  d.setDate(d.getDate() + dayOffset);
+  const pt = new PrayerTimes(coords, d, params);
   const sunnah = new SunnahTimes(pt);
   return {
     times: {
@@ -225,7 +229,7 @@ export function nextPrayer(m: MuslimState | undefined, now = new Date()): NextPr
     }
   }
   // After Isha → tomorrow's Fajr.
-  const tomorrow = computeDay(m, new Date(now.getTime() + 24 * 3600 * 1000));
+  const tomorrow = computeDay(m, now, 1);
   if (!tomorrow) return null;
   return {
     key: 'fajr',

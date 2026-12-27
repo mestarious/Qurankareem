@@ -41,7 +41,7 @@ export const QuranMemorization: React.FC<Props> = ({ state, onChangeState, lang,
   const pct = Math.round((memo.length / 114) * 100);
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
+    <div className="edge-page">
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', padding: '10px 0 14px', position: 'relative' }}>

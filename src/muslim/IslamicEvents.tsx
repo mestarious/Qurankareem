@@ -132,7 +132,7 @@ export const IslamicEvents: React.FC<Props> = ({ lang, onGoBack }) => {
   const upcoming = eventsWithNext[0];
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', padding: '10px 14px 24px', boxSizing: 'border-box' }}>
+    <div className="edge-page">
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', padding: '10px 0 14px', position: 'relative' }}>

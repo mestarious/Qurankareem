@@ -34,24 +34,32 @@ public class PrayerCheckInReceiver extends BroadcastReceiver {
     static final String PREFS = "PrayerCheckInPrefs";
     private static final String K_ITEMS = "items";      // JSON array last scheduled (for reboot)
     private static final String K_ANSWERS = "answers";  // JSON array waiting for the app
-    private static final String K_LATER = "later_";     // + id → when a "Later" brings it back
+    private static final String K_LATER = "later_prayer_"; // + prayer date and name
     private static final String CHANNEL = "qa_checkin_v1";
     private static final long LATER_MS = 30 * 60_000L;
 
     // ── Scheduling ────────────────────────────────────────────────────────────
 
     /** Replace all scheduled check-ins with `items`: [{ id, at, ymd, p, title, body, yes, no, later }]. */
-    static void schedule(Context ctx, String json) {
+    static synchronized void schedule(Context ctx, String json) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         cancelAll(ctx, sp.getString(K_ITEMS, "[]"));
-        sp.edit().putString(K_ITEMS, json == null ? "[]" : json).apply();
+        SharedPreferences.Editor update = sp.edit().putString(K_ITEMS, json == null ? "[]" : json);
+        long now = System.currentTimeMillis();
+        for (java.util.Map.Entry<String, ?> entry : sp.getAll().entrySet()) {
+            if (entry.getKey().startsWith(K_LATER) &&
+                (entry.getValue() instanceof Long) &&
+                (json == null || json.equals("[]") || (Long) entry.getValue() <= now)) {
+                update.remove(entry.getKey());
+            }
+        }
+        update.apply();
         try {
             JSONArray a = new JSONArray(json);
-            long now = System.currentTimeMillis();
             for (int i = 0; i < a.length(); i++) {
                 JSONObject it = a.getJSONObject(i);
                 // A "Later" still pending wins over the original time.
-                long at = Math.max(it.optLong("at"), sp.getLong(K_LATER + it.optInt("id"), 0));
+                long at = Math.max(it.optLong("at"), sp.getLong(laterKey(it), 0));
                 if (at > now) arm(ctx, it, at);
             }
         } catch (Exception ignored) {}
@@ -92,6 +100,21 @@ public class PrayerCheckInReceiver extends BroadcastReceiver {
         }
     }
 
+    private static String laterKey(JSONObject item) {
+        return K_LATER + item.optString("ymd") + ":" + item.optString("p");
+    }
+
+    private static boolean isScheduled(Context ctx, JSONObject requested) {
+        try {
+            JSONArray entries = new JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(K_ITEMS, "[]"));
+            for (int i = 0; i < entries.length(); i++) {
+                if (laterKey(entries.getJSONObject(i)).equals(laterKey(requested))) return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
     // ── Receiving ─────────────────────────────────────────────────────────────
 
     @Override
@@ -100,18 +123,24 @@ public class PrayerCheckInReceiver extends BroadcastReceiver {
         JSONObject it;
         try { it = new JSONObject(intent.getStringExtra("item")); } catch (Exception e) { return; }
         if (ACTION_SHOW.equals(action)) {
-            if (isAnswered(ctx, it.optString("ymd"), it.optString("p"))) return;
+            if (!isScheduled(ctx, it) || isAnswered(ctx, it.optString("ymd"), it.optString("p"))) return;
             post(ctx, it);
         } else if (ACTION_ANSWER.equals(action)) {
             String status = intent.getStringExtra("status");
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(it.optInt("id"));
             if ("later".equals(status)) {
+                if (!isScheduled(ctx, it)) return;
                 long at = System.currentTimeMillis() + LATER_MS;
-                ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(K_LATER + it.optInt("id"), at).apply();
+                ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(laterKey(it), at).apply();
                 arm(ctx, it, at);
                 return;
             }
+            try {
+                AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                if (am != null) am.cancel(showIntent(ctx, it));
+            } catch (Exception ignored) {}
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(laterKey(it)).apply();
             saveAnswer(ctx, it.optString("ymd"), it.optString("p"), status);
         }
     }

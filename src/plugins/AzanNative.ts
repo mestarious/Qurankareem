@@ -32,6 +32,7 @@ export interface AzanNativePlugin {
   openDndSettings(): Promise<void>;
   scheduleAlarm(opts: {
     id: number; atMs: number; task?: string; sound?: string;
+    futureTimes?: number[];      // later dates this slot re-arms itself for
     timeStr?: string;            // "HH:MM" — used to re-arm repeating alarms
     days?: number[];             // [0=Sun..6=Sat], empty = one-time
     mission?: string;            // e.g. 'dismiss_auto_dismiss'
@@ -42,6 +43,12 @@ export interface AzanNativePlugin {
     vibration?: boolean;
     voiceMessage?: string;       // spoken by the native ring service (TTS)
   }): Promise<void>;
+  /** Buzz that ignores the phone's touch-vibration setting; alarm: true buzzes like the adhan. */
+  vibrate(opts: { ms: number; alarm?: boolean }): Promise<void>;
+  /** Last adhans, JSON [{ task, at, status }], and why Android last closed the app. */
+  getAdhanLog(): Promise<{ log: string; exitAt?: number; exitReason?: number }>;
+  /** Colour behind the WebView, seen around it on phones with an old WebView. */
+  setWindowColor(opts: { color: string }): Promise<void>;
   /** Adhan playback loudness (0–100), read by the native ring service.
    *  followSilent: skip the adhan while the phone is on silent / vibrate / DND. */
   setAdhanVolume(opts: { percent: number; followSilent?: boolean }): Promise<void>;
@@ -81,6 +88,9 @@ const webFallback: AzanNativePlugin = {
   setUiLanguage: noop,
   openDndSettings: noop,
   scheduleAlarm: noop,
+  vibrate: noop,
+  getAdhanLog: async () => ({ log: '[]' }),
+  setWindowColor: noop,
   setAdhanVolume: noop,
   speak: noop,
   stopSpeak: noop,

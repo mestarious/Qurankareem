@@ -57,7 +57,7 @@ export const ZakatCalculator: React.FC<Props> = ({ lang }) => {
   const reset = () => { setValues({}); setDebtsPay(''); setCalculated(false); };
 
   return (
-    <div style={{ padding: '12px 14px 40px', overflowY: 'auto', height: '100%', boxSizing: 'border-box' }}>
+    <div style={{ padding: '12px 14px 16px' }}>
 
       {/* Header */}
       <div style={{ background: `linear-gradient(135deg, ${GREEN}, rgb(var(--acc-d)))`, borderRadius: 20, padding: '16px 20px', color: '#fff', marginBottom: 16 }}>

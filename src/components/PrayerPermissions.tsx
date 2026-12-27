@@ -6,6 +6,25 @@ import { hasPrayerNotificationPermission } from '../muslim/reminders';
 
 const GREEN = 'rgb(var(--acc))';
 
+const ADHAN_STATUS: Record<string, [string, string]> = {
+  played:  ['شُغِّل', 'Played'],
+  late:    ['وصل متأخراً، لم يُشغَّل', 'Arrived too late'],
+  blocked: ['منعه الهاتف', 'Blocked by phone'],
+  missed:  ['لم يصل إلى التطبيق', 'Never reached the app'],
+  nosound: ['تعذّر تشغيل الصوت', 'Sound failed'],
+};
+// Android ApplicationExitInfo codes that explain a silent adhan.
+const EXIT_REASON: Record<number, [string, string]> = {
+  3:  ['ذاكرة الهاتف ممتلئة', 'phone ran low on memory'],
+  4:  ['تعطّل التطبيق', 'the app crashed'],
+  5:  ['تعطّل التطبيق', 'the app crashed'],
+  6:  ['توقّف التطبيق عن الاستجابة', 'the app stopped responding'],
+  9:  ['استهلاك الموارد', 'using too many resources'],
+  10: ['أُغلق من التطبيقات الأخيرة أو بالإيقاف الإجباري', 'closed from recent apps or force-stopped'],
+  14: ['جمّده الهاتف', 'frozen by the phone'],
+};
+interface History { log: { task: string; at: number; status: string }[]; exitAt?: number; exitReason?: number }
+
 interface Props {
   lang: 'en' | 'ar';
   onNotificationsChanged: () => void;
@@ -15,7 +34,9 @@ export function PrayerPermissions({ lang, onNotificationsChanged }: Props) {
   const A = (ar: string, en: string) => lang === 'ar' ? ar : en;
   const android = Capacitor.getPlatform() === 'android';
   const [perms, setPerms] = useState<{ notif?: boolean; exact?: boolean; battery?: boolean }>({});
+  const [history, setHistory] = useState<History>({ log: [] });
   const checkPerms = useCallback(async () => {
+    AzanNative.getAdhanLog().then(h => setHistory({ ...h, log: JSON.parse(h.log) })).catch(() => {});
     const [notif, exact, battery] = await Promise.all([
       hasPrayerNotificationPermission(),
       android ? AzanNative.canScheduleExactAlarms().then(res => res.granted).catch(() => undefined) : undefined,
@@ -38,6 +59,10 @@ export function PrayerPermissions({ lang, onNotificationsChanged }: Props) {
       onNotificationsChanged();
     }
   };
+
+  const when = (at: number) => new Date(at).toLocaleString(lang === 'ar' ? 'ar' : 'en-US',
+    { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const exit = EXIT_REASON[history.exitReason ?? -1];
 
   const items = [
     {
@@ -101,6 +126,24 @@ export function PrayerPermissions({ lang, onNotificationsChanged }: Props) {
           )}
         </div>
       ))}
+      {history.log.length > 0 && (
+        <div className="rounded-2xl border border-white/10 p-4 text-[13px]" style={{ background: 'rgb(var(--card))' }}>
+          <div className="font-black mb-2">{A('آخر الأذانات', 'Recent adhans')}</div>
+          {history.log.slice(0, 5).map((e, i) => (
+            <div key={i} className="flex justify-between gap-3 py-1">
+              <span className="min-w-0">{e.task} · {when(e.at)}</span>
+              <span className="text-end font-bold" style={{ color: e.status === 'played' ? 'rgb(var(--acc2))' : 'rgb(var(--gold))' }}>
+                {A(...(ADHAN_STATUS[e.status] || [e.status, e.status]))}
+              </span>
+            </div>
+          ))}
+          {exit && history.exitAt && (
+            <div className="text-[12px] text-white/60 mt-2">
+              {A('آخر إغلاق للتطبيق', 'App last closed')}: {when(history.exitAt)} · {A(...exit)}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

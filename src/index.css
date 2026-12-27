@@ -433,8 +433,15 @@ html, body, #root {
 }
 .m360-shell {
   box-sizing: border-box;
-  padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
+  padding: var(--sa-t) var(--sa-r) 0 var(--sa-l);
 }
+/* Content scrolls behind the navigation bar; the inset is only room at the end.
+   Screens that don't scroll themselves simply stop above the bar. */
+.m360-shell > main { padding-bottom: var(--sa-b); }
+/* A scrolling area inside a full-height screen reaches down over that padding:
+   edge-page fills its parent (height: 100%), edge-list is a flex: 1 row. */
+.edge-page { height: calc(100% + var(--sa-b)); overflow-y: auto; box-sizing: border-box; padding: 10px 14px calc(24px + var(--sa-b)); }
+.edge-list { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: calc(-1 * var(--sa-b)); padding-bottom: calc(24px + var(--sa-b)); }
 /* Tablets / landscape: keep content in a centred, readable column while the
    background still fills the screen. Padding (not max-width) keeps the whole
    width scrollable and leaves fixed overlays untouched. */

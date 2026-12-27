@@ -38,16 +38,23 @@ public class PrayerNotifService extends Service {
 
     static final String ACTION_REFRESH = "com.quranandazan.app.REFRESH_PRAYER_NOTIF";
 
-    private static final String CHANNEL_ID = "NextPrayerChannel";
+    private static final String CHANNEL_ID = "NextAzanChannel";
     private static final int    NOTIF_ID   = 7401;
 
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable refreshTick = new Runnable() {
         @Override public void run() {
             updateNotification();
-            refreshHandler.postDelayed(this, 60_000);
+            refreshHandler.postDelayed(this, nextRefreshMs());
         }
     };
+
+    /** Every minute, and right after an adhan, so the countdown always runs to the next one. */
+    private long nextRefreshMs() {
+        long now = System.currentTimeMillis();
+        JSONObject next = nextPrayer(this, now);
+        return next == null ? 60_000 : Math.min(60_000, next.optLong("atMs", 0) - now + 500);
+    }
 
     private boolean foregroundReady = false;
 
@@ -66,7 +73,7 @@ public class PrayerNotifService extends Service {
             return;
         }
         prefs().edit().putBoolean(K_ENABLED, true).apply();
-        refreshHandler.postDelayed(refreshTick, 60_000);
+        refreshHandler.postDelayed(refreshTick, nextRefreshMs());
     }
 
     @Override
@@ -127,40 +134,64 @@ public class PrayerNotifService extends Service {
 
     // ── Notification ─────────────────────────────────────────────────────────
     private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(
-                CHANNEL_ID, "Next Prayer", NotificationManager.IMPORTANCE_MIN);
-            ch.setDescription("Shows your next prayer time in the status bar");
-            ch.setShowBadge(false);
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) nm.createNotificationChannel(ch);
-        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        // DEFAULT importance without sound: MIN hid the status-bar icon and put the
+        // timer at the bottom of the shade. Android never lets an app raise an
+        // existing channel, so the old one is replaced.
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID,
+            UiText.isAr(this) ? "الأذان القادم" : "Next azan", NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription("Countdown to the next azan at the top of your phone");
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setShowBadge(false);
+        nm.createNotificationChannel(ch);
+        try { nm.deleteNotificationChannel("NextPrayerChannel"); } catch (RuntimeException ignored) {}
     }
 
     private Notification buildNotification() {
-        String content = nextPrayerContent();
-        String title;
-        if (content == null) {
-            title   = "Quran & Azan";
-            content = "Open the app and set your location for prayer times";
-        } else {
-            title = "Next Prayer";
-        }
-        Intent open = new Intent(this, MainActivity.class);
-        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(this, 7401, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(content)
+        boolean ar = UiText.isAr(this);
+        long now = System.currentTimeMillis();
+        JSONObject next = nextPrayer(this, now);
+        Intent open = new Intent(this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent repost = new Intent(this, PrayerNotifService.class).setAction(ACTION_REFRESH);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_icon)
             .setLargeIcon(NotifIcon.large(this))
             .setColor(0xFF059B52)
-            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setColorized(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(pi)
+            .setContentIntent(PendingIntent.getActivity(this, NOTIF_ID, open, flags))
+            // Android 14+ lets an ongoing notification be swiped away: put it back.
+            .setDeleteIntent(PendingIntent.getService(this, NOTIF_ID, repost, flags));
+        if (next == null) {
+            return b.setShowWhen(false)
+                .setContentTitle(ar ? "الأذان القادم" : "Next azan")
+                .setContentText(ar ? "افتح التطبيق لتحديث أوقات الصلاة" : "Open the app to update your prayer times")
+                .build();
+        }
+        long at = next.optLong("atMs", 0);
+        return b.setContentTitle((ar ? "الأذان القادم: " : "Next azan: ") + next.optString("label", "")
+                + " · " + next.optString("timeStr", ""))
+            .setContentText(timeLeft(ar, at - now))
+            .setWhen(at)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
             .build();
+    }
+
+    static String timeLeft(boolean ar, long ms) {
+        long mins = Math.max(0, ms / 60_000), h = mins / 60, m = mins % 60;
+        if (ar) return "بعد " + (h > 0 ? UiText.num(true, h) + " س " : "") + UiText.num(true, m) + " د";
+        return "in " + (h > 0 ? h + "h " : "") + m + "m";
     }
 
     private void updateNotification() {
@@ -168,28 +199,19 @@ public class PrayerNotifService extends Service {
         if (nm != null) try { nm.notify(NOTIF_ID, buildNotification()); } catch (Exception ignored) {}
     }
 
-    /** Formats the next upcoming prayer, e.g. "Maghrib · 6:12 PM  ·  in 2h 5m". */
-    private String nextPrayerContent() {
+    /** The first prayer after now in the JS-written schedule, or null. Also used by the widget. */
+    static JSONObject nextPrayer(Context ctx, long now) {
         String json;
-        synchronized (PREFS_LOCK) { json = prefs().getString(K_SCHEDULE, ""); }
-        if (json == null || json.isEmpty()) return null;
+        synchronized (PREFS_LOCK) {
+            json = ctx.getSharedPreferences(PREFS, MODE_PRIVATE).getString(K_SCHEDULE, "");
+        }
         try {
             JSONArray arr = new JSONArray(json);
-            long now = System.currentTimeMillis();
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
-                long at = o.optLong("atMs", 0);
-                if (at <= now) continue;
-                String label   = o.optString("label", "");
-                String timeStr = o.optString("timeStr", "");
-                long mins = Math.max(0, (at - now) / 60_000);
-                String inStr = mins < 60 ? (mins + "m") : ((mins / 60) + "h " + (mins % 60) + "m");
-                StringBuilder sb = new StringBuilder(label);
-                if (!timeStr.isEmpty()) sb.append(" · ").append(timeStr);
-                sb.append("  ·  in ").append(inStr);
-                return sb.toString();
+                if (o.optLong("atMs", 0) > now) return o;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { /* no schedule yet */ }
         return null;
     }
 }
