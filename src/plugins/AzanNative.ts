@@ -56,7 +56,7 @@ export interface AzanNativePlugin {
   openAutoStartSettings(): Promise<{ opened?: boolean }>;
   openManufacturerBatterySettings(): Promise<void>;
   requestNotificationPermission(): Promise<void>;
-  getManufacturer(): Promise<{ manufacturer: string; model: string }>;
+  getManufacturer(): Promise<{ manufacturer: string; model: string; androidVersion?: string; appVersion?: string }>;
   getAlarmDismissData(): Promise<{ ymd: string; commitmentIds: number[]; completedAlarmIds?: number[] }>;
   clearAlarmPendingTasks(): Promise<void>;
   minimizeApp(): Promise<void>;
