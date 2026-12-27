@@ -108,6 +108,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Capacitor core plugins
     implementation 'androidx.appcompat:appcompat:1.7.0'
+    // EdgeToEdge.enable() — edge-to-edge without the APIs Android 15 deprecated
+    implementation 'androidx.activity:activity:1.9.3'
     implementation 'androidx.webkit:webkit:1.11.0'
     implementation 'androidx.coordinatorlayout:coordinatorlayout:1.2.0'
     // SplashScreen API (Theme.SplashScreen used in styles.xml)

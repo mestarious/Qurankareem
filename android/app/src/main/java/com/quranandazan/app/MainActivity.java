@@ -4,7 +4,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Color;
 import android.os.Build;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -14,32 +17,20 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(AzanPlugin.class);
         registerPlugin(MushafPdfPlugin.class);
+        // Transparent bars with light icons on every version, without the window
+        // colour setters Android 15 deprecated. SystemBars.setStyle from JS then
+        // switches the icons to suit the chosen theme.
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
         super.onCreate(savedInstanceState);
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { sendToJS("hardwareBack", "{}"); }
         });
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF026A37));
-        if (Build.VERSION.SDK_INT >= 35) {
-            // The platform enforces edge-to-edge for our target SDK. Set icon
-            // contrast without writing deprecated window colors or cutout modes.
-            android.view.WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsAppearance(0,
-                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
-                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
-        } else {
-            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-            if (Build.VERSION.SDK_INT >= 28) {
-                // Draw into a landscape notch too (35+ does this by default); the
-                // web layer pads by the cutout via the safe-area vars.
-                getWindow().getAttributes().layoutInDisplayCutoutMode =
-                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            }
-            androidx.core.view.WindowInsetsControllerCompat bars =
-                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            bars.setAppearanceLightStatusBars(false);
-            bars.setAppearanceLightNavigationBars(false);
+        if (Build.VERSION.SDK_INT >= 28 && Build.VERSION.SDK_INT < 35) {
+            // Draw into a landscape notch too (35+ does this by default); the
+            // web layer pads by the cutout via the safe-area vars.
+            getWindow().getAttributes().layoutInDisplayCutoutMode =
+                android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         // Handle alarm ring intent (from AlarmReceiver when app was in background)
         handleAlarmIntent(getIntent());

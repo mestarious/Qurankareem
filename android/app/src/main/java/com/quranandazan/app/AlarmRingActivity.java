@@ -45,6 +45,11 @@ public class AlarmRingActivity extends ComponentActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Edge-to-edge on every version, without the window colour setters
+        // Android 15 deprecated; NativeScreenInsets pads the content.
+        androidx.activity.EdgeToEdge.enable(this,
+            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT));
         super.onCreate(savedInstanceState);
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
@@ -276,14 +281,6 @@ public class AlarmRingActivity extends ComponentActivity {
             if (root.getPaddingLeft() != side)
                 v.post(() -> root.setPadding(side, root.getPaddingTop(), side, root.getPaddingBottom()));
         });
-        if (Build.VERSION.SDK_INT < 35) {
-            // Edge-to-edge below Android 15 too (35+ enforces it); the insets
-            // listener above keeps the content clear of the bars.
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
-            getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
-        }
         setContentView(scroll);
         startClock();
 

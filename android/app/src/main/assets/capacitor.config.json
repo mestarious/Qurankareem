@@ -7,14 +7,12 @@
 		"backgroundColor": "#026a37"
 	},
 	"plugins": {
+		"SystemBars": {
+			"initialViewportFitValueHint": "cover"
+		},
 		"LocalNotifications": {
 			"smallIcon": "ic_stat_icon",
 			"iconColor": "#059B52"
 		}
-	},
-	"ios": {
-		"backgroundColor": "#059B52",
-		"contentInset": "never",
-		"scheme": "QuranAzan"
 	}
 }

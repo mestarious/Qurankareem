@@ -15,13 +15,19 @@ const config: CapacitorConfig = {
     backgroundColor: '#026a37',
   },
   // True edge-to-edge (Android 15 / SDK 35+). MainActivity calls
-  // EdgeToEdge.enable() with transparent bars; combined with viewport-fit=cover
-  // (index.html), 'native' makes the WebView draw UNDER the bars on modern
-  // Chromium (>=140) and fills env(safe-area-inset-*) with the real bar sizes, so
-  // the web layer pads itself — the layout Google's edge-to-edge guidance asks
-  // for. On older WebViews 'native' safely falls back to insetting the WebView
-  // with env(*) = 0px (the pre-1.10 behaviour), so nothing is drawn under the bars.
+  // EdgeToEdge.enable() with transparent bars; with viewport-fit=cover
+  // (index.html) the WebView draws UNDER the bars on modern Chromium (>=140),
+  // and the SystemBars plugin's default 'css' insets handling fills
+  // --safe-area-inset-* with the real bar sizes, so the web layer pads itself
+  // (--sa-* in index.css) — the layout Google's edge-to-edge guidance asks for.
+  // On older WebViews it falls back to insetting the WebView, drawing nothing
+  // under the bars.
   plugins: {
+    // index.html already sets viewport-fit=cover, so tell the plugin up front and
+    // the layout doesn't jump while it works the value out.
+    SystemBars: {
+      initialViewportFitValueHint: 'cover',
+    },
     LocalNotifications: {
       smallIcon: 'ic_stat_icon',
       iconColor: '#059B52',
