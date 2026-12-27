@@ -371,7 +371,7 @@ public class AlarmReceiver extends BroadcastReceiver {
      * JS layer can (a) credit the daily "alarm" win-condition and (b) auto-complete
      * the associated task (req #5). Written to "AlarmData" prefs; consumed by
      * AzanPlugin.getAlarmDismissData(). Called from BOTH dismiss paths
-     * (AlarmMissionGate overlay + AlarmRingActivity fallback).
+     * (AlarmRingActivity Dismiss + auto-dismiss).
      */
     public static synchronized void recordDismissal(Context ctx, int alarmId) {
         SharedPreferences p = ctx.getSharedPreferences("AlarmData", Context.MODE_PRIVATE);

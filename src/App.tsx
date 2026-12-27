@@ -14,6 +14,7 @@ import { setPrayerStatus } from './muslim/prayerLog';
 import { syncPrayerReminders, syncAzanAlarms } from './muslim/reminders';
 import { PrayerSettings } from './components/PrayerSettings';
 import { ReviewPrompt } from './components/ReviewPrompt';
+import { AboutPrivacy } from './components/AboutPrivacy';
 import { usePrayerTracking } from './hooks/usePrayerTracking';
 import { useQuranLog } from './hooks/useQuranLog';
 import { useBackHandler } from './hooks/useBackHandler';
@@ -64,7 +65,7 @@ function loadState(): AppState {
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
   // Full-screen page opened from Home (feature grid) or Settings (adhan alarm).
-  const [page, setPage] = useState<HomeFeature | 'adhan_alarm' | null>(null);
+  const [page, setPage] = useState<HomeFeature | 'adhan_alarm' | 'about' | null>(null);
   const [showAdhanSheet, setShowAdhanSheet] = useState(false);
   const updateState = (update: Partial<AppState>) => setState(prev => ({ ...prev, ...update }));
 
@@ -212,6 +213,7 @@ export default function App() {
     zakat:       { en: 'Zakat',           ar: 'الزكاة',         icon: 'coin' },
     events:      { en: 'Islamic Events',  ar: 'المناسبات',      icon: 'star' },
     adhan_alarm: { en: 'Adhan alarm',     ar: 'منبه الأذان',    icon: 'mosque' },
+    about:       { en: 'Privacy & credits', ar: 'الخصوصية والمصادر', icon: 'info' },
   };
   // Screens that draw their own header with a back button.
   const SELF_HEADER = new Set(['adhkar', 'duas', 'events']);
@@ -242,6 +244,7 @@ export default function App() {
         {page === 'calendar'    && <HijriFasting state={state} onChangeState={updateState} lang={lg} />}
         {page === 'zakat'       && <ZakatCalculator state={state} onChangeState={updateState} lang={lg} />}
         {page === 'adhan_alarm' && <PrayerTimes state={state} onChangeState={updateState} lang={lg} />}
+        {page === 'about'       && <AboutPrivacy lang={lang} />}
       </div>
     </div>
   );
@@ -289,6 +292,7 @@ export default function App() {
       {[
         { icon: 'bell', en: 'Adhan sound & notifications', ar: 'صوت الأذان والإشعارات', subEn: 'Tone · silent · per-prayer · test', subAr: 'النغمة · صامت · لكل صلاة · تجربة', go: () => setShowAdhanSheet(true) },
         { icon: 'mosque', en: 'Adhan alarm & voice', ar: 'منبه الأذان والصوت', subEn: 'Full adhan or spoken reminder, Suhoor · Iftar', subAr: 'أذان كامل أو تذكير صوتي، سحور · إفطار', go: () => openPage('adhan_alarm') },
+        { icon: 'info', en: 'Privacy & credits', ar: 'الخصوصية والمصادر', subEn: 'What the app shares · sources and licences', subAr: 'ما يشاركه التطبيق · المصادر والتراخيص', go: () => openPage('about') },
       ].map(r => (
         <button key={r.en} onClick={r.go}
           className="flex items-center gap-3 p-3.5 rounded-2xl border border-white/10 text-start cursor-pointer"

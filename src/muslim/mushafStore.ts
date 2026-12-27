@@ -9,7 +9,7 @@ export interface MushafEdition {
   id: MushafEditionId;
   titleEn: string; titleAr: string;
   subEn: string;   subAr: string;
-  downloadUrl: string;
+  downloadUrls: string[]; // tried in order: mirror first (if set), then Drive
   idbKey: string;      // IndexedDB key for the cached PDF blob
   lastPageKey: string; // localStorage key for the last-read page
 }
@@ -20,6 +20,18 @@ export interface MushafEdition {
 function driveUrl(fileId: string, resourceKey?: string): string {
   const rk = resourceKey ? `&resourcekey=${resourceKey}` : '';
   return `https://drive.usercontent.google.com/download?id=${fileId}&export=download&confirm=t${rk}`;
+}
+
+// Optional mirror for the PDFs, tried before Google Drive (Drive throttles busy
+// files and can block them with a quota page). Upload each edition's PDF under
+// the file name given below, e.g. as assets of a GitHub release, then set this to
+// the folder address, e.g. https://github.com/OWNER/REPO/releases/download/mushaf-v1
+// Left empty, the app downloads from Drive only, as before.
+export const MUSHAF_MIRROR_BASE: string = '';
+
+function sources(fileName: string, driveId: string): string[] {
+  const mirror = MUSHAF_MIRROR_BASE ? [`${MUSHAF_MIRROR_BASE.replace(/\/+$/, '')}/${fileName}`] : [];
+  return [...mirror, driveUrl(driveId)];
 }
 
 const FILE_MADANI = '1v9C1ixKOFRt_3jxWBGKA660kgqEtNw_W';
@@ -39,7 +51,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'madani',
     titleEn: 'AlQuran-Madani', titleAr: 'القرآن المدني',
     subEn: 'Read the full Mushaf · flip pages', subAr: 'اقرأ المصحف كاملاً بتقليب الصفحات',
-    downloadUrl: driveUrl(FILE_MADANI),
+    downloadUrls: sources('quran-madani.pdf', FILE_MADANI),
     idbKey: `mushaf_flip_${FILE_MADANI}`,
     lastPageKey: `mushaf_flip_last_${FILE_MADANI}`,
   },
@@ -48,7 +60,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'lines15',
     titleEn: '15 Lines Quran', titleAr: 'القرآن ١٥ سطراً',
     subEn: 'Read the full Mushaf · flip pages', subAr: 'اقرأ المصحف كاملاً بتقليب الصفحات',
-    downloadUrl: driveUrl(FILE_15),
+    downloadUrls: sources('quran-15-lines.pdf', FILE_15),
     idbKey: `mushaf_flip_${FILE_15}`,
     lastPageKey: `mushaf_flip_last_${FILE_15}`,
   },
@@ -56,7 +68,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'lines16',
     titleEn: '16 Line Quran', titleAr: 'القرآن ١٦ سطراً',
     subEn: 'Read the full Mushaf · flip pages', subAr: 'اقرأ المصحف كاملاً بتقليب الصفحات',
-    downloadUrl: driveUrl(FILE_16),
+    downloadUrls: sources('quran-16-lines.pdf', FILE_16),
     idbKey: `mushaf_flip_${FILE_16}`,
     lastPageKey: `mushaf_flip_last_${FILE_16}`,
   },
@@ -64,7 +76,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'lines18',
     titleEn: '18 Line Quran', titleAr: 'القرآن ١٨ سطراً',
     subEn: 'Read the full Mushaf · flip pages', subAr: 'اقرأ المصحف كاملاً بتقليب الصفحات',
-    downloadUrl: driveUrl(FILE_18),
+    downloadUrls: sources('quran-18-lines.pdf', FILE_18),
     idbKey: `mushaf_flip_${FILE_18}`,
     lastPageKey: `mushaf_flip_last_${FILE_18}`,
   },
@@ -72,7 +84,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'lines21',
     titleEn: '21 Lines Quran', titleAr: 'القرآن ٢١ سطراً',
     subEn: 'Read the full Mushaf · flip pages', subAr: 'اقرأ المصحف كاملاً بتقليب الصفحات',
-    downloadUrl: driveUrl(FILE_21),
+    downloadUrls: sources('quran-21-lines.pdf', FILE_21),
     idbKey: `mushaf_flip_${FILE_21}`,
     lastPageKey: `mushaf_flip_last_${FILE_21}`,
   },
@@ -80,7 +92,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'color16',
     titleEn: 'Color Quran 16 Lines Tajwidi', titleAr: 'القرآن الملوّن ١٦ سطراً بالتجويد',
     subEn: 'Colour-coded tajwid · flip pages', subAr: 'تجويد ملوّن · تقليب الصفحات',
-    downloadUrl: driveUrl(FILE_COLOR16),
+    downloadUrls: sources('quran-color-16-lines-tajweed.pdf', FILE_COLOR16),
     idbKey: `mushaf_flip_${FILE_COLOR16}`,
     lastPageKey: `mushaf_flip_last_${FILE_COLOR16}`,
   },
@@ -88,7 +100,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'engtrans',
     titleEn: 'Quran with English Translation', titleAr: 'القرآن مع الترجمة الإنجليزية',
     subEn: 'Arabic + English · flip pages', subAr: 'عربي + إنجليزي · تقليب الصفحات',
-    downloadUrl: driveUrl(FILE_ENGTRANS),
+    downloadUrls: sources('quran-english-translation.pdf', FILE_ENGTRANS),
     idbKey: `mushaf_flip_${FILE_ENGTRANS}`,
     lastPageKey: `mushaf_flip_last_${FILE_ENGTRANS}`,
   },
@@ -96,7 +108,7 @@ export const MUSHAF_EDITIONS: Record<MushafEditionId, MushafEdition> = {
     id: 'bigtext',
     titleEn: 'Quran — Bigger Text (Elders)', titleAr: 'القرآن بخط كبير لكبار السن',
     subEn: 'Large print · flip pages', subAr: 'خط كبير · تقليب الصفحات',
-    downloadUrl: driveUrl(FILE_BIGTEXT),
+    downloadUrls: sources('quran-big-text.pdf', FILE_BIGTEXT),
     idbKey: `mushaf_flip_${FILE_BIGTEXT}`,
     lastPageKey: `mushaf_flip_last_${FILE_BIGTEXT}`,
   },
@@ -246,12 +258,25 @@ async function fetchPdf(url: string, onProgress: OnProgress, stopped: () => bool
   return new Blob(parts, { type: 'application/pdf' });
 }
 
-/** Download an edition's PDF with progress and cache it. Throws 'not-pdf' when
- *  the Drive file isn't shared publicly, 'cancelled' when stopped() turns true. */
+/** Download an edition's PDF with progress and cache it. Tries each source in
+ *  turn (mirror, then Drive). Throws the last source's error: 'not-pdf' when the
+ *  file isn't shared publicly, 'incomplete' for a cut-off download, 'cancelled'
+ *  when stopped() turns true. */
 export async function downloadMushaf(edition: MushafEdition, onProgress: OnProgress, stopped: () => boolean = () => false): Promise<void> {
-  const blob = await fetchPdf(edition.downloadUrl, onProgress, stopped);
-  if (!(await looksLikePdf(blob))) throw new Error('not-pdf');
-  // Only cache a fully-downloaded PDF — a truncated one would open-fail forever.
-  if (!(await looksCompletePdf(blob))) throw new Error('incomplete');
-  await mushafPut(blob, edition.idbKey);
+  let lastErr: unknown = new Error('no-source');
+  for (const url of edition.downloadUrls) {
+    try {
+      const blob = await fetchPdf(url, onProgress, stopped);
+      if (!(await looksLikePdf(blob))) throw new Error('not-pdf');
+      // Only cache a fully-downloaded PDF — a truncated one would open-fail forever.
+      if (!(await looksCompletePdf(blob))) throw new Error('incomplete');
+      await mushafPut(blob, edition.idbKey);
+      return;
+    } catch (e) {
+      if (stopped() || (e as Error)?.message === 'cancelled') throw e;
+      lastErr = e;
+      onProgress(0, 0);
+    }
+  }
+  throw lastErr;
 }

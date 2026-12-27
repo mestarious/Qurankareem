@@ -65,6 +65,11 @@ public class AlarmRingService extends Service {
     private static final long VOLUME_GRACE_MS = 2000;
 
     private MediaPlayer    player;
+    // Alarm-stream volume from before we forced it to max; put back when the
+    // ringing stops (-1 = nothing to restore). Also kept in prefs so a restart
+    // of the process mid-ring can still restore it.
+    private int            savedAlarmVolume = -1;
+    private static final String PREF_PREV_ALARM_VOLUME = "alarm_prev_stream_volume";
     private Vibrator       vibrator;
     // Id of the alarm currently ringing — used to read its saved vibration toggle.
     private int            ringAlarmId = -1;
@@ -196,7 +201,7 @@ public class AlarmRingService extends Service {
             .setContentTitle((isAdhan ? "🕌 " : "⏰ ") + task)
             .setContentText(isAdhan
                 ? "Adhan playing — press any side button or tap Stop"
-                : "Alarm ringing — complete your mission to dismiss")
+                : "Alarm ringing — tap to open, then Dismiss")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
@@ -237,6 +242,15 @@ public class AlarmRingService extends Service {
             return START_NOT_STICKY;
         }
 
+        // "Follow silent mode" (off by default): when the user turned it on and the
+        // phone is on silent / vibrate / Do Not Disturb, skip the adhan entirely.
+        // Checked after startForeground so the OS start-in-time rule is still met.
+        if (isAdhan && adhanSilencedByPhone()) {
+            try { stopForeground(true); } catch (Exception ignored) {}
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
         // Foreground is now established. The slower, failure-prone work (starting
         // another service, acquiring a wake lock, raising the overlay window) runs
         // AFTER startForeground so promotion always lands inside the OS time window —
@@ -252,10 +266,6 @@ public class AlarmRingService extends Service {
                 wakeLock.acquire(5 * 60 * 1000L); // max 5 min
             }
         } catch (Exception ignored) {}
-
-        // Mission UI as a TYPE_APPLICATION_OVERLAY window (reliable; not subject to
-        // background-activity-launch limits). Adhan alarms skip this — no takeover.
-        boolean overlayShown = isAdhan ? false : AlarmMissionGate.show(this, alarmId, task, sound);
 
         ringAlarmId = alarmId;
         startRinging(sound, isAdhan);
@@ -276,18 +286,14 @@ public class AlarmRingService extends Service {
             }
         } catch (Exception ignored) {}
 
-        // ALWAYS try to launch AlarmRingActivity:
-        // - If overlay IS showing → AlarmRingActivity checks AlarmMissionGate.isShowing()
-        //   and calls finish() immediately — no double UI.
-        // - If overlay is NOT showing (no permission, or OEM blocks it, or phone is locked)
-        //   → AlarmRingActivity becomes the full-screen dismiss UI.
+        // ALWAYS try to launch AlarmRingActivity, the full-screen dismiss UI.
         // startActivity() from a Service is blocked on Android 10+, but the full-screen
         // intent on the notification (setFullScreenIntent above) bypasses that restriction
         // and is the primary launch path. The direct startActivity() is a best-effort extra.
         // Adhan is never force-opened directly — the full-screen intent decides
         // (STOP window when locked/asleep, heads-up + bubble while in use).
         if (!isAdhan) { try { startActivity(fsIntent); } catch (Exception ignored) {} }
-        if (!overlayShown) {
+        {
             // Extra attempt via KeyguardManager to dismiss keyguard and wake screen
             try {
                 android.app.KeyguardManager km =
@@ -325,9 +331,17 @@ public class AlarmRingService extends Service {
         // right down. The actual loudness is then pinned per-sound via MediaPlayer
         // setVolume below — ~70% for both the wake alarm and the adhan by default —
         // so a low/silent phone can no longer make them quiet.
+        // The user's own alarm volume is saved first and put back in stopRinging().
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
+                android.content.SharedPreferences prefs =
+                    getSharedPreferences("AlarmData", Context.MODE_PRIVATE);
+                // A value left in prefs means an earlier ring was killed before it
+                // could restore: that value, not today's forced max, is the user's.
+                int prev = prefs.getInt(PREF_PREV_ALARM_VOLUME, -1);
+                savedAlarmVolume = prev >= 0 ? prev : am.getStreamVolume(AudioManager.STREAM_ALARM);
+                prefs.edit().putInt(PREF_PREV_ALARM_VOLUME, savedAlarmVolume).apply();
                 int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
                 am.setStreamVolume(AudioManager.STREAM_ALARM, max, 0);
             }
@@ -491,7 +505,41 @@ public class AlarmRingService extends Service {
         releaseAdhanSession();
         teardownAdhanControls();
         stopVoice();
+        // After the volume-key receivers are gone, so this change can't count as
+        // the user pressing a volume key.
+        restoreAlarmVolume();
         isRinging = false;
+    }
+
+    /** Put STREAM_ALARM back to the level it had before the alarm forced it to max. */
+    private void restoreAlarmVolume() {
+        if (savedAlarmVolume < 0) return;
+        try {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) am.setStreamVolume(AudioManager.STREAM_ALARM, savedAlarmVolume, 0);
+        } catch (Exception ignored) {}
+        savedAlarmVolume = -1;
+        try {
+            getSharedPreferences("AlarmData", Context.MODE_PRIVATE)
+                .edit().remove(PREF_PREV_ALARM_VOLUME).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** True when the user asked the adhan to follow the phone's silent mode
+     *  (adhan_follow_silent, default false) and the phone is on silent, vibrate
+     *  or Do Not Disturb. Reading the ringer mode / DND filter needs no permission. */
+    private boolean adhanSilencedByPhone() {
+        try {
+            boolean follow = getSharedPreferences("AlarmData", Context.MODE_PRIVATE)
+                .getBoolean("adhan_follow_silent", false);
+            if (!follow) return false;
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return true;
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    && nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) return true;
+        } catch (Exception ignored) {}
+        return false;
     }
 
     /** Active MediaSession so hardware volume keys reach us even with the screen

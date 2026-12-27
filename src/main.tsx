@@ -5,7 +5,6 @@ import App from './App.tsx';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
-import '@fontsource/amiri-quran';   // Uthmani Quran typeface for the reader (offline)
 import './index.css';
 
 // Suppress benign sandboxed Vite WebSocket errors and unhandled rejections

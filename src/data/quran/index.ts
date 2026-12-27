@@ -1,6 +1,7 @@
 // Bundled, offline Quran data (Arabic Uthmani + English translation).
-// Source: risan/quran-json (public domain text). Full verse text is lazy-loaded
-// so it never bloats the initial app bundle.
+// Source: risan/quran-json. The English is the Saheeh International translation,
+// which is copyrighted, not public domain: see docs/CREDITS.md before release.
+// Full verse text is lazy-loaded so it never bloats the initial app bundle.
 import metaRaw from './meta.json';
 
 export interface SurahMeta {

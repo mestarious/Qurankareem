@@ -12,6 +12,21 @@ android {
         versionName "1.0"
     }
 
+    // Release signing details come only from the environment (CI repo secrets)
+    // or a local, gitignored keystore.properties next to this file. Nothing
+    // secret is written in this file.
+    def ksProps = new Properties()
+    def ksPropsFile = file('keystore.properties')
+    if (ksPropsFile.exists()) ksPropsFile.withInputStream { ksProps.load(it) }
+    def signingValue = { String envName, String propName ->
+        def v = System.getenv(envName)
+        (v != null && !v.isEmpty()) ? v : ksProps.getProperty(propName)
+    }
+    def releaseStorePath = signingValue('QURANAZAN_KEYSTORE_PATH', 'storeFile') ?: 'quranandazan.jks'
+    def releaseStorePassword = signingValue('QURANAZAN_STORE_PASSWORD', 'storePassword')
+    def releaseKeyPassword = signingValue('QURANAZAN_KEY_PASSWORD', 'keyPassword')
+    def hasReleaseKey = file(releaseStorePath).exists() && releaseStorePassword && releaseKeyPassword
+
     signingConfigs {
         // Ensure the auto-generated debug key also emits a v1 (JAR) signature in
         // addition to v2/v3. Some devices/installers reject a v2-only APK when
@@ -24,13 +39,12 @@ android {
         }
         release {
             // CI injects these from repo secrets (KEYSTORE_BASE64 is decoded to the
-            // storeFile path). Local dev falls back to a quranandazan.jks in this dir
-            // with the default password/alias below. The .jks is gitignored — never
-            // committed — so exposing only the fallback password here is harmless.
-            storeFile     file(System.getenv('QURANAZAN_KEYSTORE_PATH') ?: 'quranandazan.jks')
-            storePassword System.getenv('QURANAZAN_STORE_PASSWORD') ?: 'QuranAzan!'
-            keyAlias      System.getenv('QURANAZAN_KEY_ALIAS')       ?: 'quranandazan'
-            keyPassword   System.getenv('QURANAZAN_KEY_PASSWORD')    ?: 'QuranAzan!'
+            // storeFile path). Locally, put them in keystore.properties (gitignored):
+            // storeFile, storePassword, keyAlias, keyPassword.
+            storeFile     file(releaseStorePath)
+            storePassword releaseStorePassword
+            keyAlias      signingValue('QURANAZAN_KEY_ALIAS', 'keyAlias') ?: 'quranandazan'
+            keyPassword   releaseKeyPassword
             enableV1Signing true
             enableV2Signing true
             enableV3Signing true
@@ -74,11 +88,10 @@ android {
             versionNameSuffix   "-debug"
             // Sign debug builds with the release key too, so a debug APK can be
             // installed over a release install without uninstalling first — but
-            // only when the keystore is actually present. It's gitignored as a
-            // secret (never committed), so CI and any other machine without it
-            // fall back to the standard auto-generated Android debug keystore
+            // only when the keystore AND its passwords are available. Anywhere
+            // else falls back to the standard auto-generated Android debug key
             // instead of failing the build.
-            if (file(System.getenv('QURANAZAN_KEYSTORE_PATH') ?: 'quranandazan.jks').exists()) {
+            if (hasReleaseKey) {
                 signingConfig signingConfigs.release
             }
         }

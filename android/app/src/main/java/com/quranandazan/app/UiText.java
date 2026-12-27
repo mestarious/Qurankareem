@@ -20,9 +20,4 @@ public final class UiText {
         return b.toString();
     }
 
-    /** Short adhkar for the typing mission in Arabic mode. */
-    public static final String[] TYPING_AR = {
-        "سبحان الله وبحمده", "الحمد لله الذي أحيانا بعد ما أماتنا", "لا حول ولا قوة إلا بالله",
-        "أستغفر الله وأتوب إليه", "حسبي الله ونعم الوكيل", "الصلاة خير من النوم",
-    };
 }

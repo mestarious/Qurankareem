@@ -58,27 +58,32 @@ jobs:
       - name: Restore signing keystore
         env:
           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.QURANAZAN_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.QURANAZAN_KEY_PASSWORD }}
         run: |
-          # Use the same keystore that signed the Play-accepted alpha (KEYSTORE_BASE64)
-          # so v1.01 keeps the same upload key. Passwords come from build.gradle's
-          # signingConfigs.release defaults (as the prior successful AAB build did).
+          # Use the Play upload keystore (KEYSTORE_BASE64). Its passwords come only
+          # from the QURANAZAN_* secrets; build.gradle has no fallback password.
           if [ -z "$KS_B64" ]; then
             echo "::error::KEYSTORE_BASE64 secret is not set. Add it in repo Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          if [ -z "$STORE_PW" ] || [ -z "$KEY_PW" ]; then
+            echo "::error::QURANAZAN_STORE_PASSWORD and QURANAZAN_KEY_PASSWORD secrets must be set. Add them in repo Settings → Secrets and variables → Actions."
             exit 1
           fi
           echo "$KS_B64" | base64 -d > android/app/quranandazan.jks
           echo "Keystore restored ($(stat -c%s android/app/quranandazan.jks) bytes)."
           echo "::group::Keystore certificate (what CI will sign with)"
           keytool -list -v -keystore android/app/quranandazan.jks \
-            -storepass "${{ secrets.QURANAZAN_STORE_PASSWORD }}" 2>/dev/null \
+            -storepass "$STORE_PW" 2>/dev/null \
             | grep -iE "Alias name|SHA256:|SHA-256|Valid from" || echo "could not read keystore (password mismatch?)"
           echo "::endgroup::"
 
       - name: Build release AAB
         working-directory: android
         # Signing credentials come from repo secrets so CI signs with the REAL
-        # Play upload key. build.gradle reads these env vars (QURANAZAN_*), falling
-        # back to placeholder defaults only if a secret is unset.
+        # Play upload key. build.gradle reads these env vars (QURANAZAN_*); it has
+        # no built-in password, so the secrets above must be set.
         env:
           QURANAZAN_STORE_PASSWORD: ${{ secrets.QURANAZAN_STORE_PASSWORD }}
           QURANAZAN_KEY_ALIAS:      ${{ secrets.QURANAZAN_KEY_ALIAS }}

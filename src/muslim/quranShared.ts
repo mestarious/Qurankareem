@@ -166,7 +166,11 @@ export const TAFSIRS: Tafsir[] = [
 
 export const TAFSIR_LANGS = Array.from(new Set(TAFSIRS.map((t) => t.lang)));
 
-export const TAFSIR_CDN = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir';
+// Which version of spa5k/tafsir_api to read. "main" follows whatever its owner
+// pushes next, so a rename or reshuffle there would break tafsir in the app.
+// Set this to a commit hash (40 hex characters) to freeze it on a known version.
+export const TAFSIR_REF: string = 'main';
+export const TAFSIR_CDN = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@${TAFSIR_REF}/tafsir`;
 
 // ── In-memory caches (survive surah navigation; cleared on page reload) ───────
 // key `${slug}:${surah}:${ayah}` → tafsir text
@@ -178,7 +182,11 @@ export async function fetchAyahTafsir(slug: string, surah: number, ayah: number)
   const r = await fetch(`${TAFSIR_CDN}/${slug}/${surah}/${ayah}.json`);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json();
-  const text = String((j && (j.text ?? j.tafsir)) || '');
+  const raw = j && (j.text ?? j.tafsir);
+  // Don't cache a reply in an unexpected shape (e.g. the source repo changed its
+  // format): fail loudly so the reader shows an error instead of a blank tafsir.
+  if (typeof raw !== 'string') throw new Error('Unexpected tafsir format');
+  const text = raw;
   tafsirCache[key] = text;
   return text;
 }

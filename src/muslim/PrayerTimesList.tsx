@@ -371,7 +371,14 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
   const setAdhanVol = (v: number) => {
     const pct = Math.max(0, Math.min(100, Math.round(v)));
     onChangeMuslim({ adhanVolume: pct } as any);
-    AppBlocker.setAdhanVolume({ percent: pct }).catch(() => {});
+    AppBlocker.setAdhanVolume({ percent: pct, followSilent }).catch(() => {});
+  };
+  // Off by default: the adhan plays even on silent. On: a phone on silent,
+  // vibrate or Do Not Disturb skips the adhan.
+  const followSilent = (muslim as any)?.adhanFollowSilent === true;
+  const setFollowSilent = (on: boolean) => {
+    onChangeMuslim({ adhanFollowSilent: on } as any);
+    AppBlocker.setAdhanVolume({ percent: adhanVolume, followSilent: on }).catch(() => {});
   };
   // Pre-adhan heads-up minutes (0 = off).
   const preAdhanMins = Number((muslim as any)?.preAdhanMins) || 0;
@@ -547,6 +554,17 @@ export const PrayerNotifSheet: React.FC<PrayerNotifSheetProps> = ({ prayerKey, l
               <div style={{ color: 'rgb(var(--fg))', fontWeight: 700, fontSize: 14 }}>{A('اهتزاز الإشعار', 'Vibrate on adhan')}</div>
             </div>
             <Toggle on={vibrate} onChange={() => setVibrate(!vibrate)} />
+          </div>
+          <div style={{ ...GROUP_CARD, display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', marginTop: 8 }}>
+            <span style={{ fontSize: 18, flexShrink: 0, width: 22, textAlign: 'center' }}>🔕</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{A('احترام الوضع الصامت', 'Follow silent mode')}</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.42)', lineHeight: 1.4, marginTop: 2 }}>
+                {A('لا يُشغَّل الأذان إذا كان الهاتف صامتاً أو على الاهتزاز أو «عدم الإزعاج».',
+                  'Skip the adhan when the phone is on silent, vibrate or Do Not Disturb.')}
+              </div>
+            </div>
+            <Toggle on={followSilent} onChange={() => setFollowSilent(!followSilent)} />
           </div>
 
           {/* ── NIGHT / RAMADAN ALARMS ── */}
