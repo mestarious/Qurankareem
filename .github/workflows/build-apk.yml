@@ -20,6 +20,8 @@ on:
 jobs:
   build:
     name: Build Android Debug APK
+    # Explicit release-only pushes should not also produce a debug APK.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[aab-only]')
     runs-on: ubuntu-latest
 
     steps:
